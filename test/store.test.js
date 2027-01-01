@@ -156,7 +156,7 @@ test('saveState and loadState agree, every feature included', () => {
   const sensors = new Map([...MEASURES].map(([key, m]) => [key, { value: m.max, time: T0 }]));
   const depth = { value: 90, time: T0, since: T0 - 5, moved: true, odd: 60_000 };
   const guard = { ...newGuard(), last: T0, stuck: true };
-  guard.snow = { ref: { value: 1, time: T0 - 9 }, candidate: depth, doubt: T0 - 5 };
+  guard.snow = { ref: { value: 1, time: T0 - 9 }, before: null, candidate: depth, doubt: T0 - 5 };
   state.readings.set('11816', { id: '11816', sensors, guard });
   for (const key of FEATURE_DEFS.keys()) {
     state.published.set(`ext:shmu:station:11816:${key}`, T0);

@@ -96,10 +96,11 @@ stations** dit quel capteur. Gladys continue d'afficher la dernière valeur reç
     clignote plus que cela entre deux hauteurs n'est pas cru ;
   - de même pour la première hauteur, si elle dépasse 5 cm : **sur une station
     enneigée, la valeur arrive environ 12 heures après l'ajout**, plus tard si le
-    capteur est instable. En attendant, le statut et le bouton disent « hauteur
-    de neige en cours de vérification », pas « douteux » ;
+    capteur est instable. Pendant les 13 premières heures, le statut et le bouton
+    disent « hauteur de neige en cours de vérification », puis « douteux »
+    jusqu'à l'arrivée de la valeur ;
   - une baisse de 10 cm au plus (la neige se tasse) n'attend qu'une heure
-    environ ;
+    environ, sauf si elle passe sous 1 cm : un sol nu attend les 12 heures ;
   - plus de 5 cm de neige sont refusés quand l'air à 5 cm du sol est resté à
     5 °C ou plus pendant 24 heures (l'air à 2 m à 10 °C ou plus, si l'autre n'est
     pas mesuré).

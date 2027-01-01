@@ -476,8 +476,8 @@
   {
     "name": "any jump believed",
     "file": "src/guard.js",
-    "from": "  if (isRef) {\n    return { ref: believed, candidate",
-    "to": "  if (ref !== null) {\n    return { ref: believed, candidate"
+    "from": "  if (isRef) {\n    return { ref: believed, before, candidate",
+    "to": "  if (ref !== null) {\n    return { ref: believed, before, candidate"
   },
   {
     "name": "a first depth believed",
@@ -500,20 +500,20 @@
   {
     "name": "a jump never confirmed",
     "file": "src/guard.js",
-    "from": "  return confirmed ? {",
-    "to": "  return false ? {"
+    "from": "  if (!confirmed) {",
+    "to": "  if (true) {"
   },
   {
     "name": "a jump confirmed at once",
     "file": "src/guard.js",
-    "from": "waited >= (settles(ref, depth) ? SNOW_DROP_CONFIRM : SNOW_CONFIRM)",
+    "from": "waited >= (settled ? SNOW_DROP_CONFIRM : SNOW_CONFIRM)",
     "to": "true"
   },
   {
     "name": "a deep fall waits an hour",
     "file": "src/guard.js",
-    "from": "ref.value - depth <= SNOW_DROP;",
-    "to": "true;"
+    "from": "ref.value - depth <= SNOW_DROP && depth >= SNOW_BARE;",
+    "to": "depth >= SNOW_BARE;"
   },
   {
     "name": "a rise waits an hour",
@@ -524,7 +524,7 @@
   {
     "name": "a settling waits 12 hours",
     "file": "src/guard.js",
-    "from": "(settles(ref, depth) ? SNOW_DROP_CONFIRM : SNOW_CONFIRM)",
+    "from": "(settled ? SNOW_DROP_CONFIRM : SNOW_CONFIRM)",
     "to": "SNOW_CONFIRM"
   },
   {
@@ -728,8 +728,8 @@
   {
     "name": "the depth of a warm spell still believed after it",
     "file": "src/guard.js",
-    "from": "return { ref: null, candidate: null, doubt };",
-    "to": "return { ref: snow.ref, candidate: null, doubt };"
+    "from": "return { ref: null, before: null, candidate: null, doubt };",
+    "to": "return { ref: snow.ref, before: null, candidate: null, doubt };"
   },
   {
     "name": "warm at once",
@@ -819,6 +819,48 @@
     "name": "a memory dated in the future kept",
     "file": "src/guard.js",
     "from": " && v <= now + ABERRANT_FUTURE",
+    "to": ""
+  },
+  {
+    "name": "bare ground believed after an hour",
+    "file": "src/guard.js",
+    "from": " && depth >= SNOW_BARE;",
+    "to": ";"
+  },
+  {
+    "name": "the depth before a settling forgotten",
+    "file": "src/guard.js",
+    "from": "settled ? { value: ref.value, time } : null",
+    "to": "null"
+  },
+  {
+    "name": "the depth before a settling kept for ever",
+    "file": "src/guard.js",
+    "from": "time - before.time <= SNOW_CONFIRM && ",
+    "to": ""
+  },
+  {
+    "name": "the depth before a settling not checked in /data",
+    "file": "src/guard.js",
+    "from": "    isDepth(snow.before) &&\n",
+    "to": ""
+  },
+  {
+    "name": "a first depth up to 30 cm believed at once",
+    "file": "src/guard.js",
+    "from": "possible(0, depth, 0)",
+    "to": "possible(0, depth, 24 * HOUR)"
+  },
+  {
+    "name": "a stuck detector repaired by rain in the gauge",
+    "file": "src/guard.js",
+    "from": "stuck ||= ",
+    "to": "stuck = "
+  },
+  {
+    "name": "minutes of a file not sorted",
+    "file": "src/model.js",
+    "from": "    .sort(([a], [b]) => a - b)\n",
     "to": ""
   }
 ]

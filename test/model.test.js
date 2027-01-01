@@ -368,3 +368,13 @@ test('doubtful snow and a stuck detector: no value, the features still offered',
   }
   assert.deepEqual(doubtsOf(station), [], 'the air at 5 cm first');
 });
+
+test('the minutes of a file are looked at in order of time, however they are written', () => {
+  const file = minutes(11816, END, (i) => ({ ...ORDINARY, sneh_pokr: 3 + i / 10 }));
+  const times = (records) =>
+    parseFile(dataFile(records), T0)
+      .get('11816')
+      .minutes.map(({ time }) => time);
+  assert.equal(times(file).length, 5);
+  assert.deepEqual(times([...file].reverse()), times(file));
+});

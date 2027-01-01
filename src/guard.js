@@ -15,7 +15,8 @@
 //      between two depths never passes.
 //      It must also have moved once (a real depth varies by a few millimetres;
 //      a frozen sensor confirms nothing). A fall of SNOW_DROP at most (snow
-//      that settles) waits SNOW_DROP_CONFIRM only.
+//      that settles) waits SNOW_DROP_CONFIRM only, unless it lays the ground
+//      bare; the depth before it is believed at once for SNOW_CONFIRM more.
 //   2. Warm ground. Over SNOW_STEP of snow is refused when the air 5 cm above
 //      the ground stayed at SNOW_WARM_GROUND or more for SNOW_WARM_TIME (the
 //      air at 2 m at SNOW_WARM_AIR or more where the other is not measured).
@@ -31,6 +32,7 @@ import {
   DETECTOR_FULL,
   DETECTOR_STUCK,
   GUARD_HOLE,
+  SNOW_BARE,
   SNOW_CHECKING,
   SNOW_CONFIRM,
   SNOW_DROP,
@@ -50,8 +52,9 @@ const HOUR = 3_600_000;
  * What is remembered of a station (kept in /data):
  *   last    the newest minute looked at
  *   warm    `{ since, time }` of the warm spell going on, or null
- *   snow    `{ ref, candidate, doubt }`: the last depth believed
- *           `{ value, time }`; the one to confirm `{ value, time, since, moved,
+ *   snow    `{ ref, before, candidate, doubt }`: the last depth believed
+ *           `{ value, time }`; the one before a settling `{ value, time }`
+ *           (`time`: when the settling was believed); the one to confirm `{ value, time, since, moved,
  *           odd }` (`time`: the last depth looked at; `odd`: the ms spent on
  *           other depths); the time of the first doubtful depth (0: none)
  *   full    `{ since, time }` of the detector at 60 s with a dry gauge, or null
@@ -60,7 +63,7 @@ const HOUR = 3_600_000;
 export const newGuard = () => ({
   last: 0,
   warm: null,
-  snow: { ref: null, candidate: null, doubt: 0 },
+  snow: { ref: null, before: null, candidate: null, doubt: 0 },
   full: null,
   stuck: false,
 });
@@ -77,7 +80,7 @@ const possible = (from, depth, elapsed) =>
 
 /** Whether `depth` is a settling of the depth believed last. */
 const settles = (ref, depth) =>
-  ref !== null && depth <= ref.value && ref.value - depth <= SNOW_DROP;
+  ref !== null && depth <= ref.value && ref.value - depth <= SNOW_DROP && depth >= SNOW_BARE;
 
 /** The candidate after one more depth; `isRef`: that depth is the one believed. */
 function nextCandidate(held, depth, time, isRef) {
@@ -92,32 +95,40 @@ function nextCandidate(held, depth, time, isRef) {
   return odd > SNOW_CONFIRM / SNOW_ODD ? fresh : { ...held, time, odd };
 }
 
-function nextSnow({ ref, candidate: held, doubt: since }, depth, time, warm) {
+function nextSnow({ ref, before, candidate: held, doubt: since }, depth, time, warm) {
   // Without a depth believed before, a wait that starts again after a hole (or
   // a warm spell) is a new one.
   const again = ref === null && (held === null || time - held.time > GUARD_HOLE);
   const doubt = again ? time : since || time;
   if (warm && depth > SNOW_STEP) {
-    return { ref: null, candidate: null, doubt };
+    return { ref: null, before: null, candidate: null, doubt };
   }
   const believed = { value: depth, time };
-  const isRef = ref !== null && possible(ref.value, depth, doubt - ref.time);
+  // Back to the depth before a settling: that fall was a fault.
+  const isBack =
+    before !== null && time - before.time <= SNOW_CONFIRM && possible(before.value, depth, 0);
+  const isRef = isBack || (ref !== null && possible(ref.value, depth, doubt - ref.time));
   const candidate = nextCandidate(held, depth, time, isRef);
   if (isRef) {
-    return { ref: believed, candidate, doubt: 0 };
+    return { ref: believed, before, candidate, doubt: 0 };
   }
   // Bare ground needs nothing when it comes first, not in the middle of a wait.
   if (ref === null && candidate.value === depth && possible(0, depth, 0)) {
-    return { ref: believed, candidate: null, doubt: 0 };
+    return { ref: believed, before: null, candidate: null, doubt: 0 };
   }
+  const settled = settles(ref, depth);
   const waited = time - candidate.since;
   const confirmed =
     candidate.value === depth &&
-    waited >= (settles(ref, depth) ? SNOW_DROP_CONFIRM : SNOW_CONFIRM) &&
+    waited >= (settled ? SNOW_DROP_CONFIRM : SNOW_CONFIRM) &&
     candidate.odd <= waited / SNOW_ODD &&
     // Bare ground may well read the same 0 for hours.
     (candidate.moved || depth <= SNOW_STEP);
-  return confirmed ? { ref: believed, candidate: null, doubt: 0 } : { ref, candidate, doubt };
+  if (!confirmed) {
+    return { ref, before, candidate, doubt };
+  }
+  const left = settled ? { value: ref.value, time } : null;
+  return { ref: believed, before: left, candidate: null, doubt: 0 };
 }
 
 /**
@@ -173,6 +184,7 @@ export function watch(guard, minutes) {
 export function loadGuard(raw, now) {
   const isTime = (v) => Number.isFinite(v) && v > 0 && v <= now + ABERRANT_FUTURE;
   const isAmount = (v) => Number.isFinite(v) && v >= 0;
+  const isDepth = (d) => d === null || (isAmount(d?.value) && isTime(d.time));
   const spell = (s) => s === null || (isTime(s?.since) && isTime(s.time) && s.since <= s.time);
   const { last, warm, snow, full, stuck } = raw ?? {};
   const valid =
@@ -181,7 +193,8 @@ export function loadGuard(raw, now) {
     spell(full) &&
     typeof stuck === 'boolean' &&
     (snow?.doubt === 0 || isTime(snow?.doubt)) &&
-    (snow.ref === null || (isAmount(snow.ref?.value) && isTime(snow.ref.time))) &&
+    isDepth(snow.ref) &&
+    isDepth(snow.before) &&
     (snow.candidate === null ||
       (isAmount(snow.candidate?.value) &&
         spell(snow.candidate) &&

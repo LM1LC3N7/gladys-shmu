@@ -90,9 +90,10 @@ keeps showing the last value it got.
     flickers between two depths more than that is not believed;
   - the same goes for the first depth, when it is over 5 cm: **on a snowy
     station, the value comes about 12 hours after you add it**, later if the
-    sensor is unsteady. Meanwhile the status and the button say "Snow depth
-    being checked", not "doubtful";
-  - a fall of 10 cm at most (snow that settles) waits about an hour only;
+    sensor is unsteady. For the first 13 hours the status and the button say
+    "Snow depth being checked", then "doubtful" until the value comes;
+  - a fall of 10 cm at most (snow that settles) waits about an hour only, unless
+    it goes under 1 cm: bare ground waits the 12 hours;
   - more than 5 cm of snow is refused when the air 5 cm above the ground stayed
     at 5 °C or more for 24 hours (the air at 2 m at 10 °C or more, where the
     other is not measured).

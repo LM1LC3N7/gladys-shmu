@@ -117,6 +117,11 @@ export const SNOW_ODD = 16;
 export const SNOW_DROP = 10;
 export const SNOW_DROP_CONFIRM = 60 * 60_000;
 /**
+ * ... unless it lays the ground bare (under this, cm): snow does not settle to
+ * nothing. Sensors that fall to a false 0 exist (11805, a few minutes).
+ */
+export const SNOW_BARE = 1;
+/**
  * A wait longer than this is no ordinary one: 12 hours, the 45 minutes a wrong
  * first depth may cost, and a read.
  */

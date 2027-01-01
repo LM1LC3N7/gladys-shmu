@@ -68,7 +68,8 @@ Read on 2027-01-01 in `aws1min-metadata.txt` and `aws1min_metadata.json`:
 - **Doubtful sensors** (`src/guard.js`, thresholds explained in
   `src/constants.js`), after the files of 2026-12-12, 12-13, 12-31 and
   2027-01-01: snow jumps confirmed by 12 hours of values that move, other depths
-  taking 45 minutes at most in all; a fall of 10 cm at most by one hour; over 5 cm
+  taking 45 minutes at most in all; a fall of 10 cm at most by one hour (not down
+  to bare ground, and the depth before it comes back at once for 12 hours); over 5 cm
   refused after 24 hours at 5 °C at 5 cm (10 °C at 2 m); detector stuck after 24
   hours at 60 s with a dry gauge. Real deep snow is unknown for the first 12
   hours: accepted cost, said by the status. Still passes: a false depth that

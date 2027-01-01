@@ -197,7 +197,6 @@ test('snow that settles by 10 cm at most is believed after an hour, not 12', () 
   assert.ok(hour(60, 50.5) <= 1.2);
   assert.ok(hour(60, 48) >= 12, 'a deeper fall');
   assert.ok(hour(20, 29) >= 12, 'a rise');
-  assert.equal(firstHour(run(at(8), 2, () => ({ depth: 0 }))), 7 / 6, 'down to bare ground');
   // A minute at 14 cm two hours before is forgotten: it does not delay the next fall.
   const twice = run(at(20), 2, (h) => ({ depth: h < 0.02 ? 14 : alive(17, h) }), { step: 1 }).guard;
   const second = firstHour(run(twice, 3, (h) => ({ depth: alive(11, h) }), { step: 1 }));
@@ -207,6 +206,27 @@ test('snow that settles by 10 cm at most is believed after an hour, not 12', () 
     step: 1,
   });
   assert.ok(firstHour(wrong) < 1.2, String(firstHour(wrong)));
+});
+
+test('a false fall held for hours: never bare ground, and the real depth is back at once', () => {
+  // 8 cm, 0 for 2 hours, 8 cm again: the 0 is never given.
+  const bare = run(at(8), 4, (h) => ({ depth: h < 2 ? 0 : alive(8, h) }));
+  assert.ok(believed(bare).every((d) => d > 7));
+  assert.equal(firstHour(bare), 2);
+  assert.ok(firstHour(run(at(8), 14, () => ({ depth: 0 }))) >= 12, 'a real bare ground');
+  // 14 cm, 6 for 2 hours, 14 again: believed after an hour, then back in one read.
+  const low = run(at(14), 4, (h) => ({ depth: alive(h < 2 ? 6 : 14, h) }));
+  const at2h = depths(low)[11];
+  assert.ok(at2h > 13, `${at2h}`);
+  assert.ok(believed(low).some((d) => d < 7));
+  // Twelve hours after the fall, a rise is a jump again.
+  const late = run(at(14), 16, (h) => ({ depth: alive(h < 14 ? 6 : 14, h) }));
+  assert.equal(depths(late).at(-1), null);
+});
+
+test('a first depth of 12 cm waits too', () => {
+  const ran = run(newGuard(), 11, (h) => ({ depth: alive(12, h) }));
+  assert.equal(firstHour(ran), undefined);
 });
 
 test('said of the snow: checked while an ordinary wait lasts, doubtful for a jump or a fault', () => {
@@ -291,6 +311,8 @@ test('a detector at 60 s with a dry gauge for 24 hours is stuck, until a minute 
   assert.ok(first.h >= 24 && first.h <= 24.5, String(first.h));
   const rain = run(guard, 1, () => ({ detector: 60, gauge: 0.1 })).guard;
   assert.equal(rain.stuck, true, 'rain in the gauge does not repair it');
+  const dry = run(rain, 1, () => ({ detector: 60, gauge: 0 })).guard;
+  assert.equal(dry.stuck, true, 'nor does the dry gauge after it');
   for (const detector of [0, 59]) {
     assert.equal(run(guard, 0.2, () => ({ detector, gauge: 0 })).guard.stuck, false);
   }
@@ -320,6 +342,7 @@ test('the memory of /data: kept when sound, started again when anything in it is
   ]);
   const now = T0 + 21 * HOUR;
   const copy = () => JSON.parse(JSON.stringify(sound));
+  sound.snow.before = { value: 12, time: T0 + HOUR };
   assert.ok(sound.warm && sound.full && sound.snow.ref && sound.snow.candidate);
   assert.deepEqual(loadGuard(copy(), now), sound);
   assert.deepEqual(loadGuard(newGuard(), now), newGuard());
@@ -335,6 +358,9 @@ test('the memory of /data: kept when sound, started again when anything in it is
     (g) => (g.snow.doubt = -1),
     (g) => (g.snow.ref.value = '3'),
     (g) => (g.snow.ref.time = null),
+    (g) => (g.snow.before.value = -1),
+    (g) => (g.snow.before.time = future),
+    (g) => delete g.snow.before,
     (g) => (g.snow.candidate.value = -1),
     (g) => (g.snow.candidate.since = future),
     (g) => (g.snow.candidate.moved = 'yes'),
