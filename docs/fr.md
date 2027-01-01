@@ -1,67 +1,110 @@
-# Template de démonstration
+# SHMU Slovakia Weather (météo en Slovaquie)
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+**Pas un système d'alerte** : pour les orages, les crues ou la neige, suivez les
+alertes officielles. Intégration non officielle, ni affiliée au SHMU ni
+approuvée par lui. Elle n'a **jamais été testée** par une vraie installation
+Gladys pour l'instant.
 
-## Ce que vous obtenez
+Elle amène dans Gladys les mesures actuelles des stations météo automatiques
+que vous choisissez en Slovaquie, d'après les données ouvertes de l'Institut
+hydrométéorologique slovaque (SHMÚ). Ni compte, ni clé. Les alertes météo ne
+sont pas incluses.
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+## Source et licence
+
+Source : Institut hydrométéorologique slovaque (SHMÚ),
+[opendata.shmu.sk](https://opendata.shmu.sk/README.txt), licence
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Les valeurs sont
+choisies, et certaines converties (voir le tableau). Le SHMÚ les publie presque
+en temps réel : elles **n'ont pas passé de contrôle de qualité**.
+
+En utilisant ce serveur, vous acceptez que le SHMÚ garde votre adresse IP 30
+jours au plus, pour le faire fonctionner et le protéger. C'est l'adresse de
+votre Gladys : chaque Gladys lit le serveur elle-même. Le nom SHMÚ est une
+marque de son titulaire ; cette intégration non officielle n'est ni affiliée à
+lui ni approuvée par lui, et n'utilise aucun logo.
 
 ## Configuration
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+1. **Stations** : des numéros de stations (5 chiffres commençant par 11, comme
+   `11816`) ou des noms, séparés par des virgules, 8 au maximum. Un nom doit
+   désigner une seule station ; les accents ne comptent pas. Le bouton
+   **Chercher des stations** donne les numéros : tapez quelques lettres, ou
+   laissez vide pour les 5 stations les plus proches de chacune de vos maisons.
+2. **Intervalle de lecture** : 10 minutes par défaut, de 5 à 20. Le SHMÚ publie
+   un fichier toutes les 5 minutes.
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+Enregistrez : les stations apparaissent dans l'onglet **Découverte** une fois le
+fichier lu.
 
-## Actions
+La position de vos maisons sert seulement à trouver les stations proches, quand
+vous appuyez sur le bouton : elle n'est ni envoyée au SHMÚ, ni écrite dans les
+journaux, ni enregistrée.
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+## Ce que vous obtenez, par station
 
-## Scènes
+Seuls les capteurs présents dans une station deviennent des fonctions (environ
+la moitié des stations mesurent la pression, un tiers la visibilité et la
+terre).
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
+| Fonction                       | Unité   | Ce que c'est                                                                                                       | Actuelle |
+| ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------ | -------- |
+| Temperature                    | °C      | l'air, à 2 m du sol, moyenne d'une minute                                                                          | 60 min   |
+| Ground temperature (5 cm)      | °C      | l'air, à 5 cm du sol                                                                                               | 60 min   |
+| Humidity                       | %       | humidité relative de l'air                                                                                         | 60 min   |
+| Pressure at the station        | hPa     | **non ramenée au niveau de la mer** : environ 720 hPa sur les plus hauts sommets                                   | 60 min   |
+| Wind speed (1 min)             | m/s     | moyenne d'une minute                                                                                               | 40 min   |
+| Wind maximum (5 min)           | m/s     | vitesse la plus haute des 5 dernières minutes du fichier (pas depuis la dernière lecture)                          | 40 min   |
+| Wind direction (1 min)         | °       | d'où vient le vent (0 ou 360 : nord) ; inconnue sans vent                                                          | 40 min   |
+| Precipitation rate (5 min)     | mm/h    | cumuls des 5 dernières minutes, ramenés à l'heure : 0,1 mm en 5 minutes donne 1,2 mm/h. Pas un cumul de la journée | 40 min   |
+| Precipitation detected (5 min) | oui/non | le détecteur a vu de la pluie ou de la neige ces 5 dernières minutes, même trop peu pour être mesurée              | 40 min   |
+| Visibility                     | m       | visibilité (portée optique météorologique)                                                                         | 40 min   |
+| Snow depth                     | cm      | neige au sol                                                                                                       | 120 min  |
+| Soil temperature (5 cm)        | °C      | terre, à 5 cm de profondeur                                                                                        | 120 min  |
+| Soil temperature (10 cm)       | °C      | terre, à 10 cm de profondeur                                                                                       | 120 min  |
+| Soil temperature (20 cm)       | °C      | terre, à 20 cm de profondeur                                                                                       | 120 min  |
+| Soil temperature (50 cm)       | °C      | terre, à 50 cm de profondeur                                                                                       | 120 min  |
+| Soil temperature (100 cm)      | °C      | terre, à 1 m de profondeur                                                                                         | 120 min  |
+| Soil moisture (10 cm)          | %       | humidité de la terre, en volume, à 10 cm de profondeur                                                             | 120 min  |
+| Measured at (Slovak time)      | texte   | l'heure de la valeur actuelle la plus récente, CET ou CEST                                                         |          |
 
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+- Les températures sont des sondes extérieures : Gladys ne les compte pas dans
+  la température d'une pièce.
+- Une valeur vide, illisible ou absurde est inconnue, jamais 0. Les valeurs sur
+  5 minutes demandent au moins 3 minutes reçues.
+- Une valeur plus vieille que sa limite (« Actuelle ») n'est plus publiée.
+  Gladys continue alors d'afficher la dernière : regardez « Measured at » et le
+  statut.
+- Une nouvelle mesure est une valeur en direct (une scène peut y réagir) quand
+  elle a moins de 40 minutes. La première valeur d'une fonction, une valeur en
+  retard, ou renvoyée après une reconnexion porte sa date de mesure à la place.
 
-## Tableau de bord
+Non inclus, faute d'une unité documentée ou qui existe dans Gladys :
+rayonnement solaire, ensoleillement, débit de dose gamma, code du temps
+présent, conductivité de la terre, et les humidités de la terre plus profondes
+(les deux descriptions publiées par le SHMÚ donnent des profondeurs
+différentes).
 
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
+## Les lectures
 
-## Dépannage
+Un seul fichier contient toutes les stations (environ 310 Ko) : il est lu une
+fois par intervalle, quel que soit le nombre de stations, après la page qui
+liste les fichiers du jour. Un fichier déjà lu n'est pas téléchargé de nouveau.
+Un redémarrage, une reconnexion, une nouvelle configuration ou les boutons ne
+lisent pas plus tôt.
 
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+Après un échec, l'essai suivant attend 10 minutes, puis 20, 40… jusqu'à 6
+heures, et au moins ce que demande le serveur. Le statut montre une panne après
+3 échecs de suite, ou dès qu'aucune valeur n'est actuelle. Rien n'est publié
+pendant ce temps, et vos appareils restent.
+
+Une station sans aucune valeur dans le dernier fichier est nommée dans le
+statut ; son appareil reste dans Gladys. Supprimez-le vous-même si la station
+est fermée.
+
+## Boutons
+
+- **Tester les stations** : les valeurs actuelles de chaque station, et le
+  statut avec la raison d'un échec. Lit la source seulement si l'intervalle est
+  écoulé.
+- **Chercher des stations** : voir plus haut. Il ne fait aucune requête au SHMÚ.

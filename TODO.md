@@ -1,0 +1,78 @@
+# TODO
+
+## Before announcing
+
+- [ ] Run it in a real Gladys 5.3+: devices, values, status, both buttons.
+      Done in the sandbox only (2027-01-01, real server: two stations, one device
+      created, its dated values, both buttons).
+- [ ] Check the CI (Docker build, Node 22 and 24), then the store validator once
+      the image is published.
+- [ ] Turn on "Private vulnerability reporting" (SECURITY.md points there).
+- [ ] Add the `gladys-assistant-integration` topic to publish in the store.
+
+## To confirm
+
+- [ ] **Summer time**: seen in winter only. The code supposes nothing about the
+      file names in summer (the day before is tried when the folder of the day is
+      missing, the newest file is chosen by its date), and expects `minuta` to
+      stay UTC. Look at it after 2027-03-28.
+- [ ] Soil moisture at 20 and 50 cm: to add if SHMU settles the depths.
+- [ ] Precipitation amount (hour, day): needs every minute, so every file; not
+      possible when one is skipped. The daily totals come weeks later.
+
+## Fields not published
+
+Read on 2027-01-01 in `aws1min-metadata.txt` and `aws1min_metadata.json`:
+
+| Field                                       | Why                                                         |
+| ------------------------------------------- | ----------------------------------------------------------- |
+| `stav_poc` (present weather)                | no unit nor code table documented                           |
+| `vlh_pod20`, `vlh_pod50` (soil moisture)    | depth 20 / 50 cm in the JSON, 30 / 70 cm in the text file   |
+| `el_vod_pod*` (soil conductivity, dS/m)     | no unit in Gladys; same disagreement on the depths          |
+| `zglo` (global radiation, W/m2)             | no unit in Gladys                                           |
+| `zgama` (gamma dose rate, nSv/h)            | no unit in Gladys                                           |
+| `sln_trv` (sunshine, s in the minute)       | of little use as the last minute only                       |
+| `vie_pr_smer` (scalar direction average)    | meaningless around north: the vector average is used        |
+| `vie_vp_rych`, `vie_min_rych`, `vie_smer_*` | other wind statistics: the average and the maximum are kept |
+| `cas` (update time)                         | described, but absent from the files                        |
+
+## Decisions
+
+- Version 0.1.0 set by hand (package.json, lock, manifest, `docker_image`); the
+  User-Agent reads it from package.json.
+- **Time zone of `minuta`: UTC.** The metadata says "termín merania v čase SEČ"
+  (UTC+1), the measurements say otherwise, on 2027-01-01: the file published at
+  19:54:59 UTC (`Last-Modified`) ends at 19:53; the records of 06:50 to 07:03
+  hold sunshine at 5 stations and 39.7 W/m2, whereas the sun rises around 07:28
+  CET at the eastern stations. If SHMU ever moved to UTC+1, every record would be
+  an hour ahead and refused (error "dated in the future"), never published wrong.
+- File names and day folders follow Slovak time (`20-55-00` published at 19:54
+  UTC). 02:00 to 02:55 come twice on the last Sunday of October: the newest file
+  is the one with the latest modification date of the listing (UTC), and a name
+  written again counts as another version.
+- No "latest" file on the server: two requests per read (listing, about 3.5 KB
+  compressed, then the file), the second one skipped when the file is unchanged.
+- Interval 10 minutes by default, 5 to 20. Each house starts at its own second:
+  no read is tied to the hour.
+- 8 stations at most: 18 features each, two publications in a minute stay under
+  the 300 states per minute of Gladys.
+- Station list bundled (102 stations, all 95 of the files of 2027-01-01): the
+  files hold numbers only. A new number works without a name until the list is
+  regenerated.
+- Freshness: wind, precipitation, visibility 40 min; air 60 min; snow and soil
+  2 h (the files carry records up to 15 minutes old).
+- Live state (no `created_at`) only when Gladys already took an older value of
+  that feature and the measurement is less than 40 minutes old. A value Gladys
+  refused goes again at the next read, still live.
+- Outage shown after 3 failures in a row and 25 minutes, or as soon as no value
+  is current; the test button shows a failure at once.
+- Every temperature is a `probe`: kept out of the room temperature of Gladys.
+- Wind direction: unit `degree`, which the core does not list for
+  `angle-sensor` (as our other published wind sensors).
+- Pressure at the station, not reduced to sea level (716 to 994 hPa the same
+  hour): said in its name.
+- Warnings: out of scope (MeteoAlarm).
+- No logo: SHMU publishes no rule allowing its use. Generic cover.
+- Only `ws` moved in the lock of the template (8.23.4, security).
+- `keywords`: none. `countries`: `["SK"]` (Gladys >= 5.3.0). Category
+  `environment`. `location: true` for the nearest stations.

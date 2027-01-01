@@ -1,177 +1,129 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "SHMU Slovakia Weather",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Unofficial: current weather of the stations of Slovakia, wind, rain, snow (SHMU open data).",
+    "fr": "Non officiel : météo actuelle des stations de Slovaquie, vent, pluie, neige (données du SHMU)."
   },
-  "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
-  "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "version": "0.1.0",
+  "docker_image": "ghcr.io/lm1lc3n7/gladys-shmu:0.1.0",
+  "gladys_version": ">=5.3.0",
+  "cover_image": "https://raw.githubusercontent.com/LM1LC3N7/gladys-shmu/main/cover.png",
+  "categories": ["environment"],
+  "countries": ["SK"],
+  "transports": ["cloud"],
+  "location": true,
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Weather stations of Slovakia in Gladys",
+        "fr": "Stations météo de Slovaquie dans Gladys"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Not a warning system: follow the official warnings. Unofficial connector, neither affiliated with nor endorsed by SHMU. For each station you choose, it brings the current measurements into Gladys: temperature, humidity, pressure, wind, precipitation, snow, visibility, soil, as far as the station measures them. Source: Slovak Hydrometeorological Institute (SHMÚ), opendata.shmu.sk, CC BY 4.0. The data did not pass quality control. No account, no key; SHMU keeps the IP address that reads its server for 30 days at most. The position of your houses only serves to find the nearest stations, inside Gladys. Never tested by a Gladys installation yet.",
+        "fr": "Pas un système d'alerte : suivez les alertes officielles. Connecteur non officiel, ni affilié au SHMU ni approuvé par lui. Pour chaque station choisie, il amène dans Gladys les mesures actuelles : température, humidité, pression, vent, précipitations, neige, visibilité, terre, selon ce que la station mesure. Source : Institut hydrométéorologique slovaque (SHMÚ), opendata.shmu.sk, CC BY 4.0. Les données n'ont pas passé de contrôle de qualité. Ni compte, ni clé ; le SHMU garde 30 jours au plus l'adresse IP qui lit son serveur. La position de vos maisons sert seulement à trouver les stations proches, dans Gladys. Jamais testé par une installation Gladys pour l'instant."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://opendata.shmu.sk/README.txt",
+          "label": {
+            "en": "Terms of the SHMU open data",
+            "fr": "Conditions des données ouvertes du SHMU"
+          }
+        },
+        {
+          "url": "https://github.com/LM1LC3N7/gladys-shmu/blob/main/docs/en.md",
+          "label": {
+            "en": "Guide (English)",
+            "fr": "Guide (anglais)"
+          }
+        },
+        {
+          "url": "https://github.com/LM1LC3N7/gladys-shmu/blob/main/docs/fr.md",
+          "label": {
+            "en": "Guide (French)",
+            "fr": "Guide (français)"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "stations",
+      "type": "string",
+      "label": {
+        "en": "Stations",
+        "fr": "Stations"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
       "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+        "en": "Station numbers (5 digits starting with 11) or names, separated by commas, 8 at most. A name must match one station only; the \"Search stations\" button gives the numbers.",
+        "fr": "Numéros de stations (5 chiffres commençant par 11) ou noms, séparés par des virgules, 8 au maximum. Un nom doit désigner une seule station ; le bouton « Chercher des stations » donne les numéros."
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
-    },
-    {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
-      "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+      "placeholder": {
+        "en": "11816, 11934",
+        "fr": "11816, 11934"
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": ""
+    },
+    {
+      "key": "poll_interval",
+      "type": "number",
+      "label": {
+        "en": "Read interval (minutes)",
+        "fr": "Intervalle de lecture (minutes)"
+      },
+      "description": {
+        "en": "All the stations come in one file (about 310 KB), renewed every 5 minutes: 10 minutes is enough for most uses.",
+        "fr": "Toutes les stations viennent d'un seul fichier (environ 310 Ko), renouvelé toutes les 5 minutes : 10 minutes suffisent le plus souvent."
+      },
+      "required": false,
+      "default": 10,
+      "min": 5,
+      "max": 20
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
+      "key": "test_connection",
+      "timeout_seconds": 60,
+      "label": {
+        "en": "Test the stations",
+        "fr": "Tester les stations"
+      },
+      "description": {
+        "en": "Shows the current values of each station. Reads the source only if the interval has passed.",
+        "fr": "Affiche les valeurs actuelles de chaque station. Lit la source seulement si l'intervalle est écoulé."
+      }
     },
     {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
-    }
-  ],
-  "scene_triggers": [
-    {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "search_stations",
+      "timeout_seconds": 60,
+      "label": {
+        "en": "Search stations",
+        "fr": "Chercher des stations"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "Finds the number of a station by its name. Leave empty for the stations nearest to your houses.",
+        "fr": "Trouve le numéro d'une station par son nom. Laissez vide pour les stations les plus proches de vos maisons."
       },
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
-        }
-      ],
-      "variables": [
-        {
-          "key": "target",
+          "key": "query",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Station name or number (empty: nearest)",
+            "fr": "Nom ou numéro de station (vide : les plus proches)"
+          },
+          "placeholder": {
+            "en": "e.g. Poprad",
+            "fr": "ex. Poprad"
+          },
+          "required": false
         }
       ]
-    }
-  ],
-  "scene_actions": [
-    {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
-      },
-      "timeout_seconds": 15,
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
-      "outputs": [
-        {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
-        }
-      ]
-    }
-  ],
-  "widgets": [
-    {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
-      },
-      "icon": "activity",
-      "action_timeout_seconds": 15
     }
   ]
 }

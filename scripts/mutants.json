@@ -1,0 +1,314 @@
+[
+  {
+    "name": "the interval is not waited",
+    "file": "src/app.js",
+    "from": "this.lastAttemptMono + this.intervalMs();",
+    "to": "this.lastAttemptMono;"
+  },
+  {
+    "name": "a pause is ignored",
+    "file": "src/app.js",
+    "from": "due = Math.max(due, Math.min(this.pause.due, mono + PAUSE_MAX));",
+    "to": "due = Math.max(due, mono - 1);"
+  },
+  {
+    "name": "a pause is not capped at its use",
+    "file": "src/app.js",
+    "from": "Math.min(this.pause.due, mono + PAUSE_MAX)",
+    "to": "this.pause.due"
+  },
+  {
+    "name": "an unread /data does not hold the first read",
+    "file": "src/app.js",
+    "from": "if (this.storeStatus !== 'ok') {\n      due",
+    "to": "if (false) {\n      due"
+  },
+  {
+    "name": "an unwritten attempt does not hold a young process",
+    "file": "src/app.js",
+    "from": "if (!saved && this.monotonic() < this.bornMono + this.intervalMs()) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "the pause does not grow",
+    "file": "src/app.js",
+    "from": "PAUSE_BASE * 2 ** (this.streak - 1)",
+    "to": "PAUSE_BASE"
+  },
+  {
+    "name": "Retry-After ignored",
+    "file": "src/app.js",
+    "from": "Math.max(growing, error.retryAfterMs ?? 0)",
+    "to": "growing"
+  },
+  {
+    "name": "a success does not reset the streak",
+    "file": "src/app.js",
+    "from": "    this.pause = null;\n    this.streak = 0;\n    this.lastOkAt",
+    "to": "    this.pause = null;\n    this.lastOkAt"
+  },
+  {
+    "name": "the pause of /data is lost",
+    "file": "src/app.js",
+    "from": "if (!this.pause || due > this.pause.due) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "the file is downloaded again each time",
+    "file": "src/app.js",
+    "from": "lastKey: this.lastKey,",
+    "to": ""
+  },
+  {
+    "name": "requests after the stop",
+    "file": "src/app.js",
+    "from": "this.closed\n            ? Promise.reject(new SourceError('network', 'stopped'))\n            : this.fetchImpl(...args)",
+    "to": "this.fetchImpl(...args)"
+  },
+  {
+    "name": "a value goes back in time",
+    "file": "src/app.js",
+    "from": "if (!(sensors.get(key)?.time > sensor.time)) {",
+    "to": "if (true) {"
+  },
+  {
+    "name": "a value already given is live",
+    "file": "src/app.js",
+    "from": "          time > previous &&\n",
+    "to": ""
+  },
+  {
+    "name": "a first value is live",
+    "file": "src/app.js",
+    "from": "          previous !== undefined &&\n          time > previous",
+    "to": "          !(time <= previous)"
+  },
+  {
+    "name": "a late value is live",
+    "file": "src/app.js",
+    "from": "          time > previous &&\n          wall - time <= LIVE_WINDOW;",
+    "to": "          time > previous;"
+  },
+  {
+    "name": "a refused value is marked as given",
+    "file": "src/app.js",
+    "from": "        this.logger.warn(`Publishing the states failed: ${err.message}`);\n        break;",
+    "to": "        this.logger.warn(`Publishing the states failed: ${err.message}`);"
+  },
+  {
+    "name": "the same value is published at each read",
+    "file": "src/app.js",
+    "from": "(!isNew && (onlyNew || time < previous))",
+    "to": "(!isNew && time < previous)"
+  },
+  {
+    "name": "every state in one request",
+    "file": "src/app.js",
+    "from": "states.slice(i, i + STATES_PER_REQUEST)",
+    "to": "states.slice(i)"
+  },
+  {
+    "name": "a created device publishes all of them",
+    "file": "src/app.js",
+    "from": "if (device !== undefined && device !== ids.device) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "an outage never shown while a value is current",
+    "file": "src/app.js",
+    "from": "this.streak >= OUTAGE_FAILURES",
+    "to": "false"
+  },
+  {
+    "name": "an outage shown at the second failure",
+    "file": "src/app.js",
+    "from": "(this.streak >= OUTAGE_FAILURES && mono - this.pause.since >= OUTAGE_AFTER)",
+    "to": "this.streak >= 1"
+  },
+  {
+    "name": "the status does not follow the ageing of the values",
+    "file": "src/app.js",
+    "from": "      await this.readIfDue(generation);\n      await this.refreshStatus(generation);\n    });\n    this.queuedTick",
+    "to": "      await this.readIfDue(generation);\n    });\n    this.queuedTick"
+  },
+  {
+    "name": "/data pruned before the configuration is known",
+    "file": "src/app.js",
+    "from": "!this.configured || this.stations",
+    "to": "this.stations"
+  },
+  {
+    "name": "an unread /data is written over",
+    "file": "src/app.js",
+    "from": "if (this.storeStatus !== 'ok' && this.storeStatus !== 'corrupt') {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "features forgotten when a sensor falls silent",
+    "file": "src/app.js",
+    "from": "new Map(this.state.readings.get(id)?.sensors ?? [])",
+    "to": "new Map()"
+  },
+  {
+    "name": "silent stations offered by the search",
+    "file": "src/app.js",
+    "from": "!this.lastFile || this.lastFile.get(s.id)?.sensors.size > 0",
+    "to": "true"
+  },
+  {
+    "name": "the newest file by its name",
+    "file": "src/http.js",
+    "from": "cells[1] > newest.modified",
+    "to": "name > newest.name"
+  },
+  {
+    "name": "the day in UTC",
+    "file": "src/http.js",
+    "from": "timeZone: TIME_ZONE",
+    "to": "timeZone: 'UTC'"
+  },
+  {
+    "name": "an empty file chosen",
+    "file": "src/http.js",
+    "from": "!cells || cells[2] === '0'",
+    "to": "!cells"
+  },
+  {
+    "name": "any name followed",
+    "file": "src/http.js",
+    "from": "!name ||\n      !",
+    "to": "!name ||\n      false && !"
+  },
+  {
+    "name": "another failure taken for a missing day",
+    "file": "src/http.js",
+    "from": "if (err.kind !== 'missing') {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "the body not bounded",
+    "file": "src/http.js",
+    "from": "if (size > maxBytes) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "the announced size not read",
+    "file": "src/http.js",
+    "from": "declared > maxBytes",
+    "to": "false"
+  },
+  {
+    "name": "redirects followed",
+    "file": "src/http.js",
+    "from": "redirect: 'error'",
+    "to": "redirect: 'follow'"
+  },
+  {
+    "name": "dates read in local time",
+    "file": "src/model.js",
+    "from": "match[2] ?? 'Z'",
+    "to": "match[2] ?? ''"
+  },
+  {
+    "name": "dates read as Slovak winter time",
+    "file": "src/model.js",
+    "from": "match[2] ?? 'Z'",
+    "to": "match[2] ?? '+01:00'"
+  },
+  {
+    "name": "future dates believed",
+    "file": "src/model.js",
+    "from": " && time <= now + ABERRANT_FUTURE",
+    "to": ""
+  },
+  {
+    "name": "old values current",
+    "file": "src/model.js",
+    "from": "now - sensor.time <= MEASURES.get(key).fresh",
+    "to": "true"
+  },
+  {
+    "name": "text read as a number",
+    "file": "src/model.js",
+    "from": "typeof value === 'number' && Number.isFinite(value) && value >= min",
+    "to": "Number.isFinite(Number(value)) && value >= min"
+  },
+  {
+    "name": "the rate not brought to an hour",
+    "file": "src/model.js",
+    "from": "* 600) / 10",
+    "to": "* 10) / 10"
+  },
+  {
+    "name": "a rate from one minute",
+    "file": "src/model.js",
+    "from": "values.length < WINDOW_MIN_MINUTES",
+    "to": "values.length < 1"
+  },
+  {
+    "name": "a direction without wind",
+    "file": "src/model.js",
+    "from": "[MEASURES.get(FEATURES.WIND_SPEED).field] === 0",
+    "to": "[MEASURES.get(FEATURES.WIND_SPEED).field] === -1"
+  },
+  {
+    "name": "the scalar direction",
+    "file": "src/model.js",
+    "from": "field: 'vie_vp_smer'",
+    "to": "field: 'vie_pr_smer'"
+  },
+  {
+    "name": "an empty file is no data",
+    "file": "src/model.js",
+    "from": "if (values === 0) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "/data dates in the future kept",
+    "file": "src/store.js",
+    "from": "Math.min(raw.lastAttemptAt, now)",
+    "to": "raw.lastAttemptAt"
+  },
+  {
+    "name": "/data out of range kept",
+    "file": "src/store.js",
+    "from": "inRange(raw, measure.min, measure.max)",
+    "to": "raw"
+  },
+  {
+    "name": "a directory is an empty state",
+    "file": "src/store.js",
+    "from": "return this.unreadable('EISDIR');",
+    "to": "return { status: 'missing' };"
+  },
+  {
+    "name": "an unreadable file is a missing one",
+    "file": "src/store.js",
+    "from": "if (err?.code === 'ENOENT') {",
+    "to": "if (true) {"
+  },
+  {
+    "name": "an ambiguous name takes the first station",
+    "file": "src/config.js",
+    "from": "matches.length === 1",
+    "to": "matches.length >= 1"
+  },
+  {
+    "name": "more stations than the bound",
+    "file": "src/config.js",
+    "from": "ids: ids.slice(0, MAX_STATIONS)",
+    "to": "ids"
+  },
+  {
+    "name": "an interval under 5 minutes",
+    "file": "src/config.js",
+    "from": "Math.max(MIN_POLL_MINUTES, Math.round(n))",
+    "to": "Math.round(n)"
+  },
+  {
+    "name": "a created feature dropped from the device",
+    "file": "src/app.js",
+    "from": "created.has(ids.feature(key))",
+    "to": "false"
+  }
+]
