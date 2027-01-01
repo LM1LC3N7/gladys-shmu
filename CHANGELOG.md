@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [0.1.1] - 2027-01-01
+
 ### Added
 
 - First version: current weather of the chosen automatic stations of Slovakia
@@ -19,3 +21,6 @@ the notes of the version's GitHub Release.
 - A doubtful snow depth (a jump, deep snow on warm ground) or a stuck
   precipitation detector is unknown, not published. The first depth over 5 cm is
   checked for about 12 hours: the status says so.
+
+[Unreleased]: https://github.com/LM1LC3N7/gladys-shmu/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/LM1LC3N7/gladys-shmu/releases/tag/v0.1.1

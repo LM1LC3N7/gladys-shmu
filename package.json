@@ -1,6 +1,6 @@
 {
   "name": "gladys-shmu",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Gladys Assistant external integration: current weather of the automatic stations of Slovakia (SHMU open data). Unofficial.",
   "type": "module",
