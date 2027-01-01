@@ -17,6 +17,8 @@
       once) would stand for the 12 hours of waiting. Not done: a burst of
       requests, and more code.
 
+Next patch (shmu): a snow depth known as soon as the station is added, from 8 older files of the source; summer time to check after 2027-03-28
+
 ## To confirm
 
 - [ ] **Summer time**: seen in winter only. The code supposes nothing about the
