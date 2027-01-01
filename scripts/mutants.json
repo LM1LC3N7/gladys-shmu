@@ -342,12 +342,6 @@
     "to": "true"
   },
   {
-    "name": "a late /data replaces the readings",
-    "file": "src/app.js",
-    "from": "if (!this.state.readings.has(id)) {",
-    "to": "if (true) {"
-  },
-  {
     "name": "a late /data replaces a newer publication",
     "file": "src/app.js",
     "from": "if (!(this.state.published.get(fid) >= at)) {",
@@ -458,7 +452,7 @@
   {
     "name": "doubtful features not offered",
     "file": "src/model.js",
-    "from": "[...station.sensors.keys(), ...doubtsOf(station)]",
+    "from": "[...station.sensors.keys(), ...doubtsOf(station).map(([key]) => key)]",
     "to": "station.sensors.keys()"
   },
   {
@@ -482,44 +476,68 @@
   {
     "name": "any jump believed",
     "file": "src/guard.js",
-    "from": "  if (fromRef) {",
-    "to": "  if (true) {"
+    "from": "  if (isRef) {\n    return { ref: believed, candidate",
+    "to": "  if (ref !== null) {\n    return { ref: believed, candidate"
   },
   {
     "name": "a first depth believed",
     "file": "src/guard.js",
-    "from": ": possible(0, depth, 0);",
-    "to": ": true;"
+    "from": "possible(0, depth, 0)",
+    "to": "true"
   },
   {
-    "name": "a doubtful time widens the room",
+    "name": "a first thin depth waits",
     "file": "src/guard.js",
-    "from": "doubt - snow.ref.time",
-    "to": "time - snow.ref.time"
+    "from": "  if (ref === null && candidate.value === depth && possible(0, depth, 0)) {",
+    "to": "  if (false) {"
   },
   {
-    "name": "no cap on a hole",
+    "name": "a thin depth in the middle of a wait believed",
     "file": "src/guard.js",
-    "from": "Math.min(SNOW_GAP_MAX, SNOW_STEP + (SNOW_RATE * elapsed) / HOUR)",
-    "to": "SNOW_STEP + (SNOW_RATE * elapsed) / HOUR"
-  },
-  {
-    "name": "no room for the time not read",
-    "file": "src/guard.js",
-    "from": "SNOW_STEP + (SNOW_RATE * elapsed) / HOUR",
-    "to": "SNOW_STEP"
+    "from": "ref === null && candidate.value === depth && possible",
+    "to": "ref === null && possible"
   },
   {
     "name": "a jump never confirmed",
     "file": "src/guard.js",
-    "from": "  return confirmed ? believed",
-    "to": "  return false ? believed"
+    "from": "  return confirmed ? {",
+    "to": "  return false ? {"
   },
   {
     "name": "a jump confirmed at once",
     "file": "src/guard.js",
-    "from": "time - candidate.since >= SNOW_CONFIRM",
+    "from": "waited >= (settles(ref, depth) ? SNOW_DROP_CONFIRM : SNOW_CONFIRM)",
     "to": "true"
+  },
+  {
+    "name": "a deep fall waits an hour",
+    "file": "src/guard.js",
+    "from": "ref.value - depth <= SNOW_DROP;",
+    "to": "true;"
+  },
+  {
+    "name": "a rise waits an hour",
+    "file": "src/guard.js",
+    "from": "depth <= ref.value && ref.value",
+    "to": "ref.value"
+  },
+  {
+    "name": "a settling waits 12 hours",
+    "file": "src/guard.js",
+    "from": "(settles(ref, depth) ? SNOW_DROP_CONFIRM : SNOW_CONFIRM)",
+    "to": "SNOW_CONFIRM"
+  },
+  {
+    "name": "the wrong depth of a minute confirmed",
+    "file": "src/guard.js",
+    "from": "    candidate.value === depth &&\n    waited",
+    "to": "    waited"
+  },
+  {
+    "name": "a flickering fall confirmed",
+    "file": "src/guard.js",
+    "from": "    candidate.odd <= waited / SNOW_ODD &&\n",
+    "to": ""
   },
   {
     "name": "a frozen depth confirmed",
@@ -536,26 +554,164 @@
   {
     "name": "a candidate survives a hole",
     "file": "src/guard.js",
-    "from": "    time - held.time <= GUARD_HOLE &&\n",
-    "to": ""
+    "from": "held === null || time - held.time > GUARD_HOLE) {\n    return fresh",
+    "to": "held === null) {\n    return fresh"
   },
   {
-    "name": "a candidate survives a jump",
+    "name": "a candidate survives any flicker",
     "file": "src/guard.js",
-    "from": "    possible(held.value, depth, time - held.time);",
-    "to": "    true;"
+    "from": "odd > SNOW_CONFIRM / SNOW_ODD ?",
+    "to": "false ?"
+  },
+  {
+    "name": "a wrong minute starts the wait again",
+    "file": "src/guard.js",
+    "from": "odd > SNOW_CONFIRM / SNOW_ODD ?",
+    "to": "true ?"
+  },
+  {
+    "name": "the other depths are not counted",
+    "file": "src/guard.js",
+    "from": "held.odd + time - held.time;",
+    "to": "held.odd;"
+  },
+  {
+    "name": "only the last other depth counts",
+    "file": "src/guard.js",
+    "from": "held.odd + time - held.time;",
+    "to": "time - held.time;"
+  },
+  {
+    "name": "a candidate follows any depth",
+    "file": "src/guard.js",
+    "from": "!isRef && possible(held.value, depth, time - held.time)",
+    "to": "!isRef"
+  },
+  {
+    "name": "the depth believed counts for the candidate",
+    "file": "src/guard.js",
+    "from": "!isRef && possible(held",
+    "to": "possible(held"
   },
   {
     "name": "a movement forgotten",
     "file": "src/guard.js",
-    "from": "same && (held.moved || depth !== held.value)",
-    "to": "same && depth !== held.value"
+    "from": "held.moved || depth !== held.value",
+    "to": "depth !== held.value"
   },
   {
-    "name": "a movement before a jump counts",
+    "name": "a depth believed becomes a candidate",
     "file": "src/guard.js",
-    "from": "same && (held.moved ||",
-    "to": "(held?.moved ||"
+    "from": "isRef ? null : { value",
+    "to": "false ? null : { value"
+  },
+  {
+    "name": "the time of an interrupted wait kept",
+    "file": "src/guard.js",
+    "from": "const doubt = again ? time : since || time;",
+    "to": "const doubt = since || time;"
+  },
+  {
+    "name": "the start of a doubt moves",
+    "file": "src/guard.js",
+    "from": "again ? time : since || time",
+    "to": "time"
+  },
+  {
+    "name": "a jump said an ordinary wait",
+    "file": "src/guard.js",
+    "from": "(ref === null || settles(ref, candidate.value))",
+    "to": "true"
+  },
+  {
+    "name": "a settling said doubtful",
+    "file": "src/guard.js",
+    "from": "(ref === null || settles(ref, candidate.value))",
+    "to": "ref === null"
+  },
+  {
+    "name": "warm ground said an ordinary wait",
+    "file": "src/guard.js",
+    "from": "const ordinary = candidate !== null &&",
+    "to": "const ordinary ="
+  },
+  {
+    "name": "a wait without end said ordinary",
+    "file": "src/guard.js",
+    "from": "ordinary && last - doubt <= SNOW_CHECKING",
+    "to": "ordinary"
+  },
+  {
+    "name": "a wait never said ordinary",
+    "file": "src/guard.js",
+    "from": "ordinary && last - doubt <= SNOW_CHECKING",
+    "to": "false"
+  },
+  {
+    "name": "an odd count of /data trusted",
+    "file": "src/guard.js",
+    "from": " &&\n        isAmount(snow.candidate.odd)",
+    "to": ""
+  },
+  {
+    "name": "the doubts not said by the status",
+    "file": "src/app.js",
+    "from": "        notes.push(T[why](named.map(labelOf)));\n",
+    "to": ""
+  },
+  {
+    "name": "a late /data replaces the readings",
+    "file": "src/app.js",
+    "from": "read ? mergeStation(station, { ...read, minutes }) : station",
+    "to": "station"
+  },
+  {
+    "name": "a late /data ignored",
+    "file": "src/app.js",
+    "from": "read ? mergeStation(station, { ...read, minutes }) : station",
+    "to": "read ?? station"
+  },
+  {
+    "name": "the minutes read before a late /data lost",
+    "file": "src/app.js",
+    "from": "{ ...read, minutes }",
+    "to": "{ ...read, minutes: [] }"
+  },
+  {
+    "name": "the minutes kept for /data not bounded",
+    "file": "src/app.js",
+    "from": "minutes.slice(-MAX_UNMERGED)",
+    "to": "minutes"
+  },
+  {
+    "name": "the same minutes kept twice for /data",
+    "file": "src/app.js",
+    "from": "fresh.minutes.filter(({ time }) => time > last)",
+    "to": "fresh.minutes"
+  },
+  {
+    "name": "the minutes kept after /data is read",
+    "file": "src/app.js",
+    "from": "    this.unmerged.clear();\n    for (const [fid",
+    "to": "    for (const [fid"
+  },
+  {
+    "name": "a doubtful time widens the room",
+    "file": "src/guard.js",
+    "from": "doubt - ref.time",
+    "to": "time - ref.time"
+  },
+  {
+    "name": "no cap on a hole",
+    "file": "src/guard.js",
+    "from": "Math.min(SNOW_GAP_MAX, SNOW_STEP + (SNOW_RATE * elapsed) / HOUR)",
+    "to": "SNOW_STEP + (SNOW_RATE * elapsed) / HOUR"
+  },
+  {
+    "name": "no room for the time not read",
+    "file": "src/guard.js",
+    "from": "SNOW_STEP + (SNOW_RATE * elapsed) / HOUR",
+    "to": "SNOW_STEP"
   },
   {
     "name": "deep snow on warm ground believed",

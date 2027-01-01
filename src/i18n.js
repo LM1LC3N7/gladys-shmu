@@ -76,16 +76,23 @@ export function valueText(key, value) {
 }
 
 /** A sensor that is not believed now, for the test button. */
-export const doubtText = (key) =>
-  key === FEATURES.RAIN
+export function doubtText([key, why]) {
+  if (key === FEATURES.RAIN) {
+    return {
+      en: 'precipitation detector doubtful (not published)',
+      fr: 'détecteur de précipitations douteux (non publié)',
+    };
+  }
+  return why === 'checking'
     ? {
-        en: 'precipitation detector doubtful (not published)',
-        fr: 'détecteur de précipitations douteux (non publié)',
+        en: 'snow depth being checked, for up to about 12 hours',
+        fr: "hauteur de neige en cours de vérification, jusqu'à 12 h environ",
       }
     : {
         en: 'snow sensor doubtful (new depth not published)',
         fr: 'capteur de neige douteux (nouvelle hauteur non publiée)',
       };
+}
 
 const stationList = (stations) => stations.map((s) => `- ${s.id}: ${s.name}`).join('\n');
 
@@ -117,6 +124,14 @@ export const T = {
   stale: (labels) => ({
     en: `No current value: ${labels.join(', ')}.`,
     fr: `Aucune valeur actuelle : ${labels.join(', ')}.`,
+  }),
+  checking: (labels) => ({
+    en: `Snow depth being checked, for up to about 12 hours: ${labels.join(', ')}.`,
+    fr: `Hauteur de neige en cours de vérification, jusqu'à 12 h environ : ${labels.join(', ')}.`,
+  }),
+  doubtful: (labels) => ({
+    en: `Doubtful sensor, not published (the test button names it): ${labels.join(', ')}.`,
+    fr: `Capteur douteux, non publié (le bouton de test dit lequel) : ${labels.join(', ')}.`,
   }),
   unresolved: (entries) => ({
     en: `Not found or ambiguous, use the station number: ${entries.join(', ')}.`,

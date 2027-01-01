@@ -342,26 +342,26 @@ test('doubtful snow and a stuck detector: no value, the features still offered',
   read(END, { sneh_pokr: 121.8, zra_trv: 60 });
   assert.equal(station.sensors.get('snow-depth'), undefined);
   assert.equal(station.sensors.get('rain').value, 1);
-  assert.deepEqual(doubtsOf(station), ['snow-depth']);
+  assert.deepEqual(doubtsOf(station), [['snow-depth', 'checking']]);
   assert.ok(keysOf(station).has('snow-depth'));
   for (let h = 1; h <= 25; h += 1) {
     read(END + h * 60 * MIN, { sneh_pokr: 1.2, zra_trv: 60 });
   }
   assert.equal(station.sensors.get('snow-depth').value, 1.2);
   assert.equal(station.sensors.get('rain'), undefined);
-  assert.deepEqual(doubtsOf(station), ['rain']);
+  assert.deepEqual(doubtsOf(station), [['rain', 'doubtful']]);
   assert.ok(keysOf(station).has('rain'));
   // A jump in the newest minute: the minute before it, with its own time.
   const jump = minutes(11816, END, (i) => ({ sneh_pokr: i === 0 ? 121.8 : 0.8 }));
   station = mergeStation(undefined, parseFile(dataFile(jump), T0).get('11816'));
   assert.deepEqual(station.sensors.get('snow-depth'), { value: 0.8, time: END - MIN });
-  assert.deepEqual(doubtsOf(station), ['snow-depth']);
+  assert.deepEqual(doubtsOf(station), [['snow-depth', 'doubtful']]);
   // The air temperature is read too (a station without the one at 5 cm).
   station = undefined;
   for (let h = 0; h <= 25; h += 1) {
     read(END + h * 60 * MIN, { t: 15, sneh_pokr: h < 24 ? 3 : 7 });
   }
-  assert.deepEqual(doubtsOf(station), ['snow-depth']);
+  assert.deepEqual(doubtsOf(station), [['snow-depth', 'doubtful']]);
   station = undefined;
   for (let h = 0; h <= 25; h += 1) {
     read(END + h * 60 * MIN, { t: 15, tprz: 1, sneh_pokr: h < 24 ? 3 : 7 });

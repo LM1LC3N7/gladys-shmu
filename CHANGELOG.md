@@ -17,4 +17,5 @@ the notes of the version's GitHub Release.
   visibility, soil), from the open data of SHMU; search of the stations by name
   or around the houses of Gladys.
 - A doubtful snow depth (a jump, deep snow on warm ground) or a stuck
-  precipitation detector is unknown, not published.
+  precipitation detector is unknown, not published. The first depth over 5 cm is
+  checked for about 12 hours: the status says so.

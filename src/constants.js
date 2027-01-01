@@ -102,6 +102,26 @@ export const SNOW_GAP_MAX = 30;
  */
 export const SNOW_CONFIRM = 12 * 60 * 60_000;
 /**
+ * ... of which other depths took no more than 1/16 in all: 45 minutes in 12
+ * hours. Real snow (2026-12-13): 27 minutes in a row 15 cm too high at 11959,
+ * one minute at 190 cm at 11933. Faulty sensors change depth more often (11805,
+ * 11880) or for longer (11867).
+ */
+export const SNOW_ODD = 16;
+/**
+ * A fall of this at most (cm) is believed once it held for an hour: what
+ * SNOW_RATE gives for an hour without a measurement. Real snow settles by 5.8
+ * cm in a minute (11897, 2026-12-13); the false depths seen are further off:
+ * 15 cm (11959), over 100 cm (11935).
+ */
+export const SNOW_DROP = 10;
+export const SNOW_DROP_CONFIRM = 60 * 60_000;
+/**
+ * A wait longer than this is no ordinary one: 12 hours, the 45 minutes a wrong
+ * first depth may cost, and a read.
+ */
+export const SNOW_CHECKING = 13 * 60 * 60_000;
+/**
  * Melting snow keeps the air just above it cool: at 5 cm it is about half as
  * warm as at 2 m, and falls towards 0 at night. 5 °C at 5 cm (10 °C at 2 m)
  * day AND night, hence 24 hours, is not seen over a snow cover; the sunny hours
@@ -134,6 +154,11 @@ export const CONFIG_RETRY_MAX = 30 * 60_000;
 
 /** /data: an unreadable state file is read again after this, one read at a time. */
 export const STORE_RETRY = 10_000;
+/**
+ * /data: while it cannot be read, this many minutes per station are kept to go on
+ * from its memory later (two days at least; past them, the newest).
+ */
+export const MAX_UNMERGED = 2 * 24 * 60;
 /** /data: a state file larger than this is not read. */
 export const MAX_STORE_BYTES = 1024 * 1024;
 /** /data: a write is never awaited longer than this. */

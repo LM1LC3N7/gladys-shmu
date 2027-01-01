@@ -78,26 +78,33 @@ measure the pressure, a third the visibility and the soil).
 
 SHMÚ publishes the measurements without quality control, and **a faulty sensor can
 give a wrong value for days**. Two of them are watched, with the measurements of
-the station only. A doubtful value is unknown: it is not published, and the
-**Test the stations** button says so. Gladys keeps showing the last value it got.
+the station only. A doubtful value is unknown: it is not published, the status
+names the station, and the **Test the stations** button says which sensor. Gladys
+keeps showing the last value it got.
 
 - **Snow depth**:
   - a jump of more than 5 cm between two measurements (10 cm more per hour when
     nothing was read, 30 cm at most) waits until the new depth has held for 12
-    hours and moved a little. The same goes for the first depth, when it is over
-    5 cm: **on a snowy station, the value comes about 12 hours after you add it**;
+    hours and moved a little. Short wrong measurements do not start the 12 hours
+    again, as long as they last 45 minutes at most in all; a sensor that
+    flickers between two depths more than that is not believed;
+  - the same goes for the first depth, when it is over 5 cm: **on a snowy
+    station, the value comes about 12 hours after you add it**, later if the
+    sensor is unsteady. Meanwhile the status and the button say "Snow depth
+    being checked", not "doubtful";
+  - a fall of 10 cm at most (snow that settles) waits about an hour only;
   - more than 5 cm of snow is refused when the air 5 cm above the ground stayed
     at 5 °C or more for 24 hours (the air at 2 m at 10 °C or more, where the
     other is not measured).
 - **Precipitation detected**: unknown when the detector saw precipitation in
-  every second of the minutes read for 24 hours while the rain gauge measured nothing, until the
-  detector pauses. Before these 24 hours it reads "yes". A station without a
-  rain gauge cannot be checked.
+  every second of the minutes read for 24 hours while the rain gauge measured
+  nothing, until the detector pauses. Before these 24 hours it reads "yes". A
+  station without a rain gauge cannot be checked.
 
 **The integration does not see every fault.** A snow sensor that keeps a false
-depth while moving a little, or one that is wrong by a few centimetres, passes. A few
-millimetres are often noise (grass, the sensor itself), not snow. Never let a
-scene rely on the snow depth or the precipitation detector alone.
+depth while moving a little, or one that is wrong by a few centimetres, passes.
+A few millimetres are often noise (grass, the sensor itself), not snow. Never
+let a scene rely on the snow depth or the precipitation detector alone.
 
 Not included, for lack of a documented or matching unit: solar radiation,
 sunshine, gamma dose rate, present weather code, soil conductivity, and the
@@ -112,9 +119,9 @@ A file already read is not downloaded again. A restart, a reconnection, a new
 configuration or the buttons do not read sooner.
 
 After a failure, the next try waits 10 minutes, then 20, 40... up to 6 hours,
-and at least what the server asks for, within those 6 hours. The status shows an outage after 3
-failures in a row, or as soon as no value is current. Nothing is published
-meanwhile, and your devices stay.
+and at least what the server asks for, within those 6 hours. The status shows an
+outage after 3 failures in a row, or as soon as no value is current. Nothing is
+published meanwhile, and your devices stay.
 
 A station without any value in the last file is named in the status; its device
 stays in Gladys. Delete it yourself if the station is closed.

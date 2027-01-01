@@ -85,22 +85,29 @@ terre).
 Le SHMÚ publie les mesures sans contrôle de qualité, et **un capteur en panne peut
 donner une valeur fausse pendant des jours**. Deux d'entre eux sont surveillés,
 avec les seules mesures de la station. Une valeur douteuse est inconnue : elle
-n'est pas publiée, et le bouton **Tester les stations** le dit. Gladys continue
-d'afficher la dernière valeur reçue.
+n'est pas publiée, le statut nomme la station, et le bouton **Tester les
+stations** dit quel capteur. Gladys continue d'afficher la dernière valeur reçue.
 
 - **Snow depth** (neige) :
   - un saut de plus de 5 cm entre deux mesures (10 cm de plus par heure sans
     lecture, 30 cm au plus) attend que la nouvelle hauteur ait tenu 12 heures et
-    un peu varié. De même pour la première hauteur, si elle dépasse 5 cm : **sur
-    une station enneigée, la valeur arrive environ 12 heures après l'ajout** ;
+    un peu varié. De courtes mesures fausses ne remettent pas ces 12 heures à
+    zéro, tant qu'elles durent 45 minutes au plus en tout ; un capteur qui
+    clignote plus que cela entre deux hauteurs n'est pas cru ;
+  - de même pour la première hauteur, si elle dépasse 5 cm : **sur une station
+    enneigée, la valeur arrive environ 12 heures après l'ajout**, plus tard si le
+    capteur est instable. En attendant, le statut et le bouton disent « hauteur
+    de neige en cours de vérification », pas « douteux » ;
+  - une baisse de 10 cm au plus (la neige se tasse) n'attend qu'une heure
+    environ ;
   - plus de 5 cm de neige sont refusés quand l'air à 5 cm du sol est resté à
     5 °C ou plus pendant 24 heures (l'air à 2 m à 10 °C ou plus, si l'autre n'est
     pas mesuré).
 - **Precipitation detected** (précipitations détectées) : inconnu quand le
-  détecteur a vu des précipitations à chaque seconde des minutes lues pendant 24 heures alors que
-  le pluviomètre n'a rien mesuré, jusqu'à ce que le détecteur s'interrompe. Avant
-  ces 24 heures, il donne « oui ». Une station sans pluviomètre ne peut pas être
-  vérifiée.
+  détecteur a vu des précipitations à chaque seconde des minutes lues pendant 24
+  heures alors que le pluviomètre n'a rien mesuré, jusqu'à ce que le détecteur
+  s'interrompe. Avant ces 24 heures, il donne « oui ». Une station sans
+  pluviomètre ne peut pas être vérifiée.
 
 **L'intégration ne voit pas toutes les pannes.** Un capteur de neige qui garde une
 hauteur fausse en variant un peu, ou qui se trompe de quelques centimètres, passe.
@@ -123,9 +130,9 @@ Un redémarrage, une reconnexion, une nouvelle configuration ou les boutons ne
 lisent pas plus tôt.
 
 Après un échec, l'essai suivant attend 10 minutes, puis 20, 40… jusqu'à 6
-heures, et au moins ce que demande le serveur, dans la limite de ces 6 heures. Le statut montre une panne après
-3 échecs de suite, ou dès qu'aucune valeur n'est actuelle. Rien n'est publié
-pendant ce temps, et vos appareils restent.
+heures, et au moins ce que demande le serveur, dans la limite de ces 6 heures.
+Le statut montre une panne après 3 échecs de suite, ou dès qu'aucune valeur
+n'est actuelle. Rien n'est publié pendant ce temps, et vos appareils restent.
 
 Une station sans aucune valeur dans le dernier fichier est nommée dans le
 statut ; son appareil reste dans Gladys. Supprimez-le vous-même si la station

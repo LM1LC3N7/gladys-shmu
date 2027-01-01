@@ -7,7 +7,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { memoryStore } from '../src/store.js';
-import { TICK } from '../src/constants.js';
+import { MAX_UNMERGED, TICK } from '../src/constants.js';
 import {
   MIN,
   ORDINARY,
@@ -719,6 +719,9 @@ test('a snow sensor that jumps: nothing published, said by the test button, kept
   const answer = await first.app.testConnection();
   assert.match(answer.en, /snow 0\.7 cm, .*snow sensor doubtful \(new depth not published\)/);
   assert.match(answer.fr, /capteur de neige douteux/);
+  assert.match(text(first.gladys), /Doubtful sensor, not published .*: Bratislava - letisko/);
+  assert.match(status(first.gladys).message.fr, /Capteur douteux, non publié .*\(11816\)\./);
+  assert.doesNotMatch(text(first.gladys) + answer.en, /being checked/);
   await first.app.shutdown();
   // A restart: the jump is still one, 11 hours later too.
   const second = await setup({ ...options, devices: first.gladys.fake.devices });
@@ -748,8 +751,21 @@ test('deep snow at the first read: the feature at once, its value after 12 hours
   assert.ok(gladys.fake.discoveredDevices[0].features.some((f) => f.external_id === SNOW));
   await clock.advance(11.5 * 60 * MIN);
   assert.equal(statesOf(gladys, SNOW).length, 0);
+  // Said where the user looks: the status, and the test button.
+  const wait =
+    /Snow depth being checked, for up to about 12 hours: Bratislava - letisko \(11816\)\./;
+  assert.match(text(gladys), wait);
+  assert.match(
+    status(gladys).message.fr,
+    /Hauteur de neige en cours de vérification, jusqu'à 12 h environ : Bratislava - letisko \(11816\)\./,
+  );
+  const answer = await app.testConnection();
+  assert.match(answer.en, /\(11816\): .*, snow depth being checked, for up to about 12 hours \(/);
+  assert.match(answer.fr, /hauteur de neige en cours de vérification, jusqu'à 12 h environ/);
+  assert.doesNotMatch(answer.en + answer.fr, /doubtful|douteux/i);
   await clock.advance(60 * MIN);
   assert.ok(statesOf(gladys, SNOW).length > 0);
+  assert.doesNotMatch(text(gladys), /being checked/);
   app.stop();
 });
 
@@ -828,7 +844,97 @@ test('a late /data never takes the place of something newer', async () => {
     published: new Map([[TEMP, given - MIN]]),
   });
   assert.equal(app.lastAttemptMono, attempt);
-  assert.equal(app.state.readings.get('11816'), reading);
+  assert.deepEqual(app.state.readings.get('11816').sensors, reading.sensors);
   assert.equal(app.state.published.get(TEMP), given);
   app.stop();
+});
+
+/** /data that cannot be read until `open` is called; what it holds: `kept`. */
+function lateStore(kept) {
+  const store = memoryStore(kept);
+  const load = store.load.bind(store);
+  let locked = true;
+  store.load = async () => (locked ? { status: 'unreadable' } : load());
+  return { store, open: () => (locked = false) };
+}
+
+test('/data read late: the memory of the sensors goes on, with what was read since', async () => {
+  const clock = testClock({ start: T0 });
+  const SNOW = fid('snow-depth');
+  let n = 0;
+  let depth = 85;
+  const options = {
+    clock,
+    config: ALONE,
+    file: () =>
+      dataFile(
+        minutes(11816, clock.now() - 2 * MIN, {
+          ...ORDINARY,
+          zra_trv: 60,
+          sneh_pokr: depth + (n++ % 3) / 10,
+        }),
+      ),
+  };
+  const first = await ready(options);
+  await clock.advance(25 * 60 * MIN);
+  assert.equal(first.app.state.readings.get('11816').guard.stuck, true);
+  await first.app.shutdown();
+  const late = lateStore(first.store.value);
+  const second = await setup({
+    ...options,
+    store: late.store,
+    devices: first.gladys.fake.devices,
+  });
+  await second.app.start(second.config);
+  await clock.advance(50 * MIN);
+  assert.ok(second.net.files.length >= 4, 'read meanwhile');
+  assert.equal(statesOf(second.gladys, SNOW).length, 0, 'not known yet');
+  const read = second.app.state.readings.get('11816');
+  late.open();
+  await clock.advance(1 * MIN);
+  const now = second.app.state.readings.get('11816');
+  assert.deepEqual(now.sensors.get('temperature'), read.sensors.get('temperature'));
+  assert.equal(now.guard.last, read.guard.last);
+  assert.equal(now.guard.snow.doubt, 0);
+  assert.equal(now.guard.snow.ref.time, read.guard.last, 'the minutes read since count');
+  assert.equal(now.guard.stuck, true);
+  assert.equal(now.sensors.has('rain'), false);
+  assert.ok(statesOf(second.gladys, SNOW).length > 0);
+  assert.equal(second.app.unmerged.size, 0);
+  await second.app.shutdown();
+
+  // What was read since says otherwise: a jump stays one.
+  depth = 20;
+  const other = lateStore(first.store.value);
+  const third = await setup({ ...options, store: other.store });
+  await third.app.start(third.config);
+  await clock.advance(30 * MIN);
+  other.open();
+  await clock.advance(1 * MIN);
+  const { snow } = third.app.state.readings.get('11816').guard;
+  assert.ok(snow.doubt > 0 && snow.ref.value >= 85 && snow.candidate.value <= 21);
+  await third.app.shutdown();
+});
+
+test('/data unreadable for days: the minutes kept for it are bounded, each once', async () => {
+  const clock = testClock({ start: T0 });
+  const { store } = lateStore();
+  const { app, config } = await setup({
+    clock,
+    store,
+    config: { stations: '11816', poll_interval: 5 },
+    // 15 minutes per file, for reads every 10: a third was seen before.
+    file: () =>
+      dataFile([10, 5, 0].flatMap((ago) => minutes(11816, clock.now() - (2 + ago) * MIN))),
+  });
+  await app.start(config);
+  await clock.advance(5 * 60 * MIN);
+  const times = app.unmerged.get('11816').map(({ time }) => time);
+  assert.equal(new Set(times).size, times.length);
+  assert.ok(times.length > 200);
+  await clock.advance(72 * 60 * MIN);
+  const kept = app.unmerged.get('11816');
+  assert.equal(kept.length, MAX_UNMERGED);
+  assert.equal(kept.at(-1).time, app.state.readings.get('11816').guard.last);
+  await app.shutdown();
 });

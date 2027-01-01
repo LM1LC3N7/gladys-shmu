@@ -37,7 +37,7 @@ import {
   WINDOW_MINUTES,
   WINDOW_MIN_MINUTES,
 } from './constants.js';
-import { newGuard, watch } from './guard.js';
+import { newGuard, snowDoubt, watch } from './guard.js';
 import { SourceError } from './http.js';
 
 const MINUTE = 60_000;
@@ -434,11 +434,18 @@ export function mergeStation(kept, fresh) {
   return { id: fresh.id, sensors, guard };
 }
 
-/** The features of a station whose sensor is not believed now. */
-export const doubtsOf = (station) => [
-  ...(station?.guard?.snow.doubt > 0 ? [FEATURES.SNOW_DEPTH] : []),
-  ...(station?.guard?.stuck ? [FEATURES.RAIN] : []),
-];
+/**
+ * The features of a station whose sensor is not believed now: `[key, why]`,
+ * why = 'checking' (an ordinary wait) or 'doubtful'.
+ */
+export function doubtsOf(station) {
+  const { guard } = station ?? {};
+  const snow = guard ? snowDoubt(guard) : null;
+  return [
+    ...(snow ? [[FEATURES.SNOW_DEPTH, snow]] : []),
+    ...(guard?.stuck ? [[FEATURES.RAIN, 'doubtful']] : []),
+  ];
+}
 
 /** The newest measurement of a station (ms), or NaN. */
 export function newestTime(station) {
@@ -493,7 +500,7 @@ export function deviceOf(gladys, id, keys) {
  * with any of them).
  */
 export function keysOf(station) {
-  const keys = new Set([...station.sensors.keys(), ...doubtsOf(station)]);
+  const keys = new Set([...station.sensors.keys(), ...doubtsOf(station).map(([key]) => key)]);
   if (keys.size > 0) {
     keys.add(FEATURES.MEASURED_AT);
   }

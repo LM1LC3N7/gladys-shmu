@@ -31,6 +31,7 @@ import {
   LIVE_WINDOW,
   MAX_HOUSES,
   MAX_STATIONS,
+  MAX_UNMERGED,
   NEAREST_SHOWN,
   OUTAGE_AFTER,
   OUTAGE_FAILURES,
@@ -82,6 +83,8 @@ export class ShmuApp {
     this.store = store;
     this.fetchImpl = fetchImpl;
     this.state = emptyState();
+    /** Until /data is read: the minutes src/guard.js looked at, by station. */
+    this.unmerged = new Map();
     /** pending (not read yet) | ok (read, or no file) | corrupt | unreadable. */
     this.storeStatus = 'pending';
     this.storeLoading = false;
@@ -157,6 +160,7 @@ export class ShmuApp {
     } else if (result.status === 'corrupt') {
       // Not JSON, or too large: nothing to keep, it may be written over.
       this.storeStatus = 'corrupt';
+      this.unmerged.clear();
     } else {
       this.storeStatus = 'unreadable';
       this.storeTimer = this.timers.setTimeout(() => {
@@ -189,10 +193,13 @@ export class ShmuApp {
       }
     }
     for (const [id, station] of kept.readings) {
-      if (!this.state.readings.has(id)) {
-        this.state.readings.set(id, station);
-      }
+      // The memory of the sensors goes on from /data: what this run read since
+      // is looked at again after it.
+      const read = this.state.readings.get(id);
+      const minutes = this.unmerged.get(id) ?? [];
+      this.state.readings.set(id, read ? mergeStation(station, { ...read, minutes }) : station);
     }
+    this.unmerged.clear();
     for (const [fid, at] of kept.published) {
       if (!(this.state.published.get(fid) >= at)) {
         this.state.published.set(fid, at);
@@ -458,7 +465,16 @@ export class ShmuApp {
       if (!fresh) {
         continue;
       }
-      this.state.readings.set(id, mergeStation(this.state.readings.get(id), fresh));
+      const kept = this.state.readings.get(id);
+      if (this.storeStatus === 'pending' || this.storeStatus === 'unreadable') {
+        const last = kept?.guard?.last ?? 0;
+        const minutes = [
+          ...(this.unmerged.get(id) ?? []),
+          ...fresh.minutes.filter(({ time }) => time > last),
+        ];
+        this.unmerged.set(id, minutes.slice(-MAX_UNMERGED));
+      }
+      this.state.readings.set(id, mergeStation(kept, fresh));
     }
   }
 
@@ -627,6 +643,14 @@ export class ShmuApp {
     );
     if (stale.length > 0) {
       notes.push(T.stale(stale.map(labelOf)));
+    }
+    for (const why of ['checking', 'doubtful']) {
+      const named = fresh.filter((id) =>
+        doubtsOf(this.state.readings.get(id)).some(([, w]) => w === why),
+      );
+      if (named.length > 0) {
+        notes.push(T[why](named.map(labelOf)));
+      }
     }
     if (
       this.storeStatus === 'unreadable' ||

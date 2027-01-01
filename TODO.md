@@ -10,6 +10,13 @@
 - [ ] Turn on "Private vulnerability reporting" (SECURITY.md points there).
 - [ ] Add the `gladys-assistant-integration` topic to publish in the store.
 
+## Next patch
+
+- [ ] Believe the snow depth as soon as a station is added: the server keeps the
+      files of a month, so 8 older ones less than 2 hours apart (about 2.5 MB,
+      once) would stand for the 12 hours of waiting. Not done: a burst of
+      requests, and more code.
+
 ## To confirm
 
 - [ ] **Summer time**: seen in winter only. The code supposes nothing about the
@@ -59,12 +66,15 @@ Read on 2027-01-01 in `aws1min-metadata.txt` and `aws1min_metadata.json`:
   saved several times in a row, 8 stations with every sensor) goes over: Gladys
   refuses what is too much, and a refused state is not marked as given.
 - **Doubtful sensors** (`src/guard.js`, thresholds explained in
-  `src/constants.js`), after the files of 2026-12-31 and 2027-01-01: snow jumps
-  confirmed by 12 hours of values that move, over 5 cm refused after 24 hours at
-  5 °C at 5 cm (10 °C at 2 m); detector stuck after 24 hours at 60 s with a dry
-  gauge. Real deep snow is unknown for the first 12 hours: accepted cost. Still
-  passes: a false depth that moves a little for 12 hours without a jump (11935
-  Tatranská Lomnica, about 128 cm, looks doubtful and passes).
+  `src/constants.js`), after the files of 2026-12-12, 12-13, 12-31 and
+  2027-01-01: snow jumps confirmed by 12 hours of values that move, other depths
+  taking 45 minutes at most in all; a fall of 10 cm at most by one hour; over 5 cm
+  refused after 24 hours at 5 °C at 5 cm (10 °C at 2 m); detector stuck after 24
+  hours at 60 s with a dry gauge. Real deep snow is unknown for the first 12
+  hours: accepted cost, said by the status. Still passes: a false depth that
+  moves a little for 12 hours with hardly a jump. 11935 Tatranská Lomnica is
+  such a case, and its value is wrong: 128 cm on 2027-01-01 while 11957, next to
+  it, measured 0.6 cm (on 2026-12-13 it agreed with its neighbours, 15 to 19 cm).
 - Humidity from 100 to 105 % reads 100 (101 and 102 seen at 11969), over it unknown.
 - Station list bundled (102 stations, all 95 of the files of 2027-01-01): the
   files hold numbers only. A new number works without a name until the list is

@@ -6,7 +6,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadGuard, newGuard, watch } from '../src/guard.js';
+import { loadGuard, newGuard, snowDoubt, watch } from '../src/guard.js';
 import { MIN, T0 } from './helpers/fixtures.js';
 
 const HOUR = 60 * MIN;
@@ -115,11 +115,125 @@ test('a first deep depth, or one after a jump, is believed after 12 hours of ste
   assert.equal(depths(bare).at(-1), 0);
 });
 
-test('a depth that flickers, or has a hole of over 2 hours, starts the 12 hours again', () => {
-  const flicker = run(newGuard(), 48, (h) => ({
-    depth: Math.round(h * 6) % 30 ? alive(122, h) : 60,
+/** The hour a run is first believed, or undefined; and every depth it believed. */
+const firstHour = ({ seen }) => seen.find(({ snow }) => snow.doubt === 0)?.h;
+const believed = (ran) => depths(ran).filter((d) => d !== null);
+
+test('a short wrong depth during the 12 hours does not start them again: 60 cm for 10 days', () => {
+  // One minute at 75 cm (or at 0) every 10 hours, in files of 5 minutes.
+  for (const wrong of [75, 0]) {
+    for (const step of [5, 10, 20]) {
+      let guard = newGuard();
+      let first;
+      let count = 0;
+      for (let end = step; end <= 240 * 60; end += step) {
+        const file = [4, 3, 2, 1, 0].map((i) => ({
+          ...MINUTE,
+          time: T0 + (end - i) * MIN,
+          depth: (end - i) % 600 === 0 ? wrong : alive(60, (end - i) / 60),
+        }));
+        guard = watch(guard, file);
+        if (guard.snow.doubt === 0) {
+          first ??= end / 60;
+          count += 1;
+          assert.ok(Math.abs(guard.snow.ref.value - 60) < 1, 'never the wrong one');
+        }
+      }
+      assert.ok(first >= 12 && first < 12.5, `${wrong} cm, every ${step} min: ${first}`);
+      assert.ok(count > (227 * 60) / step - 24, 'believed but for the wrong minutes');
+    }
+  }
+  // 27 minutes in a row, as seen at 11959 on 2026-12-13.
+  const long = run(newGuard(), 13, (h) => ({ depth: h > 7 && h < 7.45 ? 75 : alive(60, h) }), {
+    step: 1,
+  });
+  assert.ok(firstHour(long) >= 12 && firstHour(long) < 12.1, String(firstHour(long)));
+  // The very first depth is the wrong one: 45 minutes lost, not more.
+  const start = run(newGuard(), 14, (h) => ({ depth: h < 0.2 ? 75 : alive(60, h) }));
+  assert.ok(firstHour(start) > 12 && firstHour(start) <= 13, String(firstHour(start)));
+  // The wrong minute at the very moment the 12 hours end is not the one believed.
+  const end = run(
+    newGuard(),
+    13,
+    (h) => ({
+      depth: Math.round((h * 60 - 1) % 720) === 0 && h > 1 ? 75 : alive(60, h),
+    }),
+    { step: 1 },
+  );
+  assert.equal(end.seen[720].snow.doubt > 0, true, 'the minute of the wrong depth');
+  assert.ok(believed(end).length > 50 && believed(end).every((d) => d < 61));
+  // Over a depth believed before: its return now and then is a wrong depth too.
+  const over = run(at(2), 20, (h) => ({ depth: h === 5 ? 2 : alive(60, h) }));
+  assert.ok(believed(over).at(-1) > 59);
+});
+
+test('a sensor that flickers between two depths is never believed', () => {
+  const never = (label, of, step) => {
+    const ran = run(newGuard(), 96, of, { step });
+    assert.deepEqual(believed(ran), [], label);
+  };
+  never('every minute', (h) => ({ depth: Math.round(h * 60) % 2 ? alive(122, h) : 60 }), 1);
+  never('1 minute in 10', (h) => ({ depth: Math.round(h * 60) % 10 ? alive(122, h) : 60 }), 1);
+  never('40 minutes each', (h) => ({ depth: Math.floor(h * 1.5) % 2 ? alive(122, h) : 60 }));
+  never('2 hours each', (h) => ({ depth: Math.floor(h / 2) % 2 ? alive(122, h) : alive(60, h) }));
+  // Senica, 2027-01-01: three depths.
+  never('three depths', (h) => ({ depth: [328.7, 328.6, 223.2, 24.2][Math.round(h * 6) % 4] }));
+  // Between 20 and 12 cm: the fall, short, is not believed in an hour either.
+  const near = run(at(20), 48, (h) => ({ depth: Math.round(h * 6) % 2 ? alive(12, h) : 20 }));
+  assert.ok(believed(near).every((d) => d === 20));
+  // Once steady, about 12 hours from there, whatever came before.
+  const noisy = run(newGuard(), 48, (h) => ({
+    depth: h < 24 && Math.round(h * 6) % 3 ? 150 - h : alive(60, h),
   }));
-  assert.ok(depths(flicker).every((d) => d === null));
+  assert.ok(firstHour(noisy) >= 35 && firstHour(noisy) < 37, String(firstHour(noisy)));
+});
+
+test('snow that settles by 10 cm at most is believed after an hour, not 12', () => {
+  // 11897, 2026-12-13: 14.3 then 8.5 cm in a minute, and back up in 8 hours.
+  const settled = run(at(14.3), 9, (h) => ({ depth: alive(8.5 + (5.8 * h) / 9, h) }), { step: 1 });
+  const lost = depths(settled).filter((d) => d === null).length;
+  assert.ok(lost >= 50 && lost <= 61, `${lost} minutes`);
+  const hour = (from, to) => firstHour(run(at(from), 14, (h) => ({ depth: alive(to, h) })));
+  assert.ok(hour(60, 50.5) <= 1.2);
+  assert.ok(hour(60, 48) >= 12, 'a deeper fall');
+  assert.ok(hour(20, 29) >= 12, 'a rise');
+  assert.equal(firstHour(run(at(8), 2, () => ({ depth: 0 }))), 7 / 6, 'down to bare ground');
+  // A minute at 14 cm two hours before is forgotten: it does not delay the next fall.
+  const twice = run(at(20), 2, (h) => ({ depth: h < 0.02 ? 14 : alive(17, h) }), { step: 1 }).guard;
+  const second = firstHour(run(twice, 3, (h) => ({ depth: alive(11, h) }), { step: 1 }));
+  assert.ok(second <= 1.1, String(second));
+  // One wrong minute in that hour delays it, and no more.
+  const wrong = run(at(20), 4, (h) => ({ depth: h > 0.5 && h < 0.52 ? 70 : alive(12, h) }), {
+    step: 1,
+  });
+  assert.ok(firstHour(wrong) < 1.2, String(firstHour(wrong)));
+});
+
+test('said of the snow: checked while an ordinary wait lasts, doubtful for a jump or a fault', () => {
+  const said = (ran) => ran.seen.map((guard) => snowDoubt(guard));
+  const healthy = said(run(newGuard(), 13, (h) => ({ depth: alive(60, h) })));
+  assert.equal(healthy[0], 'checking');
+  assert.ok(healthy.every((s, i) => s === (i < 72 ? 'checking' : null)));
+  const frozen = said(run(newGuard(), 20, () => ({ depth: 114 })));
+  assert.equal(frozen.lastIndexOf('checking'), 13 * 6, '13 hours after the first depth');
+  assert.equal(frozen.at(-1), 'doubtful');
+  assert.ok(said(run(at(2), 5, () => ({ depth: 122 }))).every((s) => s === 'doubtful'));
+  assert.equal(
+    said(run(at(14.3), 0.5, () => ({ depth: 8.5 }), { step: 1 }))[0],
+    'checking',
+    'it settles',
+  );
+  // Warm ground, then the cold: an ordinary wait again. So is one after an outage.
+  const warm = run(newGuard(), 30, (h) => ({ depth: alive(40, h), ground: 8 }));
+  assert.equal(said(warm).at(-1), 'doubtful');
+  const cold = run(warm.guard, 11, (h) => ({ depth: alive(40, h), ground: 0 }));
+  assert.ok(said(cold).every((s) => s === 'checking'));
+  const before = run(newGuard(), 8, (h) => ({ depth: alive(60, h) })).guard;
+  const after = run(before, 11, (h) => ({ depth: alive(60, h) }), { from: before.last + 9 * HOUR });
+  assert.ok(said(after).every((s) => s === 'checking'));
+});
+
+test('a hole of over 2 hours starts the 12 hours again', () => {
   const before = run(newGuard(), 11, (h) => ({ depth: alive(85, h) })).guard;
   const hole = run(before, 11, (h) => ({ depth: alive(85, h) }), { from: before.last + 2 * HOUR });
   assert.ok(depths(hole).every((d) => d === null));
@@ -224,6 +338,8 @@ test('the memory of /data: kept when sound, started again when anything in it is
     (g) => (g.snow.candidate.value = -1),
     (g) => (g.snow.candidate.since = future),
     (g) => (g.snow.candidate.moved = 'yes'),
+    (g) => (g.snow.candidate.odd = -1),
+    (g) => delete g.snow.candidate.odd,
   ];
   for (const [i, spoil] of broken.entries()) {
     const raw = copy();
