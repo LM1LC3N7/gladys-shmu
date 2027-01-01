@@ -64,6 +64,7 @@ test('the first start reads once; only the sensors a station has; values dated a
   assert.equal(status(gladys).connected, true);
   assert.match(text(gladys), /2 station\(s\), 2 with a current value, read every 10 min/);
   assert.match(text(gladys), /SHMÚ.*CC BY 4\.0/);
+  assert.doesNotMatch(text(gladys), /No current value/);
   app.stop();
 });
 
@@ -136,7 +137,7 @@ test('a silent station, or one absent from the file: said, device kept, never 0'
 });
 
 test('a sensor that falls silent keeps its feature; its value is not repeated', async () => {
-  let snow = 85.2;
+  let snow = 3.2;
   const clock = testClock({ start: T0 });
   const { app, gladys } = await ready({
     clock,
@@ -172,7 +173,7 @@ test('an unknown past (devices created, /data lost): first values dated, feature
 });
 
 test('a sensor silent before the device is created: still offered', async () => {
-  let snow = 85.2;
+  let snow = 3.2;
   const clock = testClock({ start: T0 });
   const { app, gladys, config } = await setup({
     clock,
@@ -377,7 +378,7 @@ test('a maintenance page, an empty or cut file, a future date: errors, never "no
     [() => dataFile([]), /unreadable answer/],
     [() => new Response('{"data":[{"ind'), /unreadable answer/],
     [() => html('', 404), /no recent file/],
-    [() => defaultFile(T0 + 60 * MIN), /check the clock/],
+    [() => defaultFile(T0 + 60 * MIN), /check the clock of this Gladys, or SHMU changed/],
   ];
   for (const [file, message] of cases) {
     const { app, gladys, config } = await setup({ file });
@@ -693,4 +694,141 @@ test('an empty search: the stations nearest to each house, whose position goes n
     throw new Error('403');
   };
   assert.match((await app.search()).en, /did not give the houses/);
+});
+
+// --- Doubtful sensors, and guards -----------------------------------------------------
+
+test('a snow sensor that jumps: nothing published, said by the test button, kept through a restart', async () => {
+  const clock = testClock({ start: T0 });
+  const store = memoryStore();
+  let depth = 0.7;
+  const options = {
+    clock,
+    store,
+    config: ALONE,
+    file: () => dataFile(minutes(11816, clock.now() - 2 * MIN, { ...ORDINARY, sneh_pokr: depth })),
+  };
+  const first = await ready(options);
+  const SNOW = fid('snow-depth');
+  depth = 121.8;
+  await clock.advance(60 * MIN);
+  assert.deepEqual(
+    statesOf(first.gladys, SNOW).map((s) => s.state),
+    [0.7],
+  );
+  const answer = await first.app.testConnection();
+  assert.match(answer.en, /snow 0\.7 cm, .*snow sensor doubtful \(new depth not published\)/);
+  assert.match(answer.fr, /capteur de neige douteux/);
+  await first.app.shutdown();
+  // A restart: the jump is still one, 11 hours later too.
+  const second = await setup({ ...options, devices: first.gladys.fake.devices });
+  await second.app.start(second.config);
+  await clock.advance(10.5 * 60 * MIN);
+  assert.ok(statesOf(second.gladys, SNOW).every((s) => s.state === 0.7 && s.created_at));
+  depth = 1.1;
+  await clock.advance(10 * MIN + TICK);
+  const back = statesOf(second.gladys, SNOW).at(-1);
+  assert.equal(back.state, 1.1);
+  assert.equal(back.created_at, undefined, 'live again');
+  await second.app.shutdown();
+});
+
+test('deep snow at the first read: the feature at once, its value after 12 hours', async () => {
+  const clock = testClock({ start: T0 });
+  let n = 0;
+  const { app, gladys } = await ready({
+    clock,
+    config: ALONE,
+    file: () =>
+      dataFile(
+        minutes(11816, clock.now() - 2 * MIN, { ...ORDINARY, sneh_pokr: 85 + (n++ % 3) / 10 }),
+      ),
+  });
+  const SNOW = fid('snow-depth');
+  assert.ok(gladys.fake.discoveredDevices[0].features.some((f) => f.external_id === SNOW));
+  await clock.advance(11.5 * 60 * MIN);
+  assert.equal(statesOf(gladys, SNOW).length, 0);
+  await clock.advance(60 * MIN);
+  assert.ok(statesOf(gladys, SNOW).length > 0);
+  app.stop();
+});
+
+test('a detector stuck for 24 hours: no longer published, said by the test button', async () => {
+  const clock = testClock({ start: T0 });
+  const { app, gladys } = await ready({
+    clock,
+    config: ALONE,
+    file: () => dataFile(minutes(11816, clock.now() - 2 * MIN, { ...ORDINARY, zra_trv: 60 })),
+  });
+  await clock.advance(25 * 60 * MIN);
+  const count = statesOf(gladys, fid('rain')).length;
+  assert.ok(count > 100);
+  await clock.advance(2 * 60 * MIN);
+  assert.equal(statesOf(gladys, fid('rain')).length, count);
+  const answer = await app.testConnection();
+  assert.match(answer.en, /precipitation detector doubtful \(not published\)/);
+  assert.match(answer.fr, /détecteur de précipitations douteux/);
+  app.stop();
+});
+
+test('an unreadable file is not "already read": downloaded again at the next try', async () => {
+  const list = () => html(listing([['aws1min - 2027-01-15 11-00-00.json', '2027-01-15 09:59']]));
+  let broken = true;
+  const { app, gladys, clock, net } = await ready({
+    list,
+    file: () => (broken ? dataFile([]) : defaultFile()),
+  });
+  assert.equal(status(gladys).connected, false);
+  broken = false;
+  await clock.advance(10 * MIN + TICK);
+  assert.equal(net.files.length, 2);
+  assert.equal(status(gladys).connected, true);
+  app.stop();
+});
+
+test('a device created again: its values dated, even one Gladys had refused', async () => {
+  const clock = testClock({ start: T0 });
+  const { app, gladys } = await ready({
+    clock,
+    config: ALONE,
+    file: () => defaultFile(clock.now() - 2 * MIN),
+  });
+  const publish = gladys.publishStates.bind(gladys);
+  gladys.publishStates = async () => {
+    throw new Error('429');
+  };
+  await clock.advance(10 * MIN + TICK);
+  gladys.publishStates = publish;
+  const before = gladys.fake.states.length;
+  await createAll(gladys);
+  const again = gladys.fake.states.slice(before);
+  assert.ok(again.length > 0);
+  assert.ok(again.every((s) => s.created_at));
+  app.stop();
+});
+
+test('two ticks at once are one', async () => {
+  const { app } = await ready();
+  const first = app.tick();
+  assert.equal(app.tick(), first);
+  await first;
+  assert.notEqual(app.tick(), first);
+  app.stop();
+});
+
+test('a late /data never takes the place of something newer', async () => {
+  const { app } = await ready({ config: ALONE });
+  const attempt = app.lastAttemptMono;
+  const reading = app.state.readings.get('11816');
+  const given = app.state.published.get(TEMP);
+  app.merge({
+    lastAttemptAt: T0 - 5 * MIN,
+    pause: null,
+    readings: new Map([['11816', { id: '11816', sensors: new Map() }]]),
+    published: new Map([[TEMP, given - MIN]]),
+  });
+  assert.equal(app.lastAttemptMono, attempt);
+  assert.equal(app.state.readings.get('11816'), reading);
+  assert.equal(app.state.published.get(TEMP), given);
+  app.stop();
 });

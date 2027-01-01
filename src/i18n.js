@@ -27,8 +27,8 @@ export function reason(kind) {
       return { en: 'unreadable answer', fr: 'réponse illisible' };
     case 'ahead':
       return {
-        en: 'measurements dated in the future: check the clock of this Gladys',
-        fr: "mesures datées dans le futur : vérifiez l'horloge de ce Gladys",
+        en: 'measurements dated in the future: check the clock of this Gladys, or SHMU changed the time of its files',
+        fr: "mesures datées dans le futur : vérifiez l'horloge de ce Gladys, ou le SHMU a changé l'heure de ses fichiers",
       };
     case 'http':
       return { en: 'unexpected answer', fr: 'réponse inattendue' };
@@ -74,6 +74,18 @@ export function valueText(key, value) {
   const [en, fr, unit] = SHOWN.get(key);
   return both((lang) => `${lang === 'fr' ? fr : en} ${numberText(value, lang)} ${unit}`.trim());
 }
+
+/** A sensor that is not believed now, for the test button. */
+export const doubtText = (key) =>
+  key === FEATURES.RAIN
+    ? {
+        en: 'precipitation detector doubtful (not published)',
+        fr: 'détecteur de précipitations douteux (non publié)',
+      }
+    : {
+        en: 'snow sensor doubtful (new depth not published)',
+        fr: 'capteur de neige douteux (nouvelle hauteur non publiée)',
+      };
 
 const stationList = (stations) => stations.map((s) => `- ${s.id}: ${s.name}`).join('\n');
 

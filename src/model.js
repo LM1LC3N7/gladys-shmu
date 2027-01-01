@@ -8,6 +8,8 @@
 // A station:
 //   { id: '11816', sensors: Map(feature key -> { value, time }) }
 //   time the measurement instant in ms.
+// From a file, also `minutes`: what src/guard.js looks at, minute by minute.
+// Kept by the app, also `guard`: its memory.
 //
 // The fields and their units are the ones SHMU documents
 // (.../climate/now/metadata/aws1min-metadata.txt and aws1min_metadata.json,
@@ -35,6 +37,7 @@ import {
   WINDOW_MINUTES,
   WINDOW_MIN_MINUTES,
 } from './constants.js';
+import { newGuard, watch } from './guard.js';
 import { SourceError } from './http.js';
 
 const MINUTE = 60_000;
@@ -57,7 +60,8 @@ const temperature = (name, field, fresh, min = -50, max = 60) => ({
 /**
  * Every measured feature, in a fixed order. `field`: the field of the file;
  * `min`/`max`: the plausible range of the published value (outside it, a
- * fault, not a measurement); `fresh`: how long a value counts as current;
+ * fault, not a measurement); `fieldMax`: the highest plausible value of the
+ * field when it is not `max` (a value between the two reads `max`); `fresh`: how long a value counts as current;
  * `window`: how the last minutes are put together (none: the newest minute).
  */
 export const MEASURES = new Map([
@@ -79,6 +83,8 @@ export const MEASURES = new Map([
       unit: UNITS.PERCENT,
       min: 0,
       max: 100,
+      // A saturated sensor reads a little over 100 (101 and 102 seen).
+      fieldMax: 105,
     },
   ],
   [
@@ -336,12 +342,30 @@ function sensorsOf(minutes) {
     }
     const value = measure.window
       ? windowed(measure, minutes, time)
-      : minutes.get(time)[measure.field];
+      : Math.min(measure.max, minutes.get(time)[measure.field]);
     if (value !== undefined) {
       sensors.set(key, { value, time });
     }
   }
   return sensors;
+}
+
+/** What src/guard.js looks at, oldest minute first. */
+function watchedMinutes(minutes) {
+  const read = (record, key) => {
+    const { field, min, max, fieldMax } = MEASURES.get(key);
+    return inRange(record[field], min, fieldMax ?? max);
+  };
+  return [...minutes.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([time, record]) => ({
+      time,
+      depth: read(record, FEATURES.SNOW_DEPTH),
+      ground: read(record, FEATURES.GROUND_TEMPERATURE),
+      air: read(record, FEATURES.TEMPERATURE),
+      detector: read(record, FEATURES.RAIN),
+      gauge: read(record, FEATURES.RAIN_RATE),
+    }));
 }
 
 /**
@@ -376,7 +400,7 @@ export function parseFile(body, now) {
   for (const [id, minutes] of byStation) {
     const sensors = sensorsOf(minutes);
     values += sensors.size;
-    stations.set(id, { id, sensors });
+    stations.set(id, { id, sensors, minutes: watchedMinutes(minutes) });
   }
   if (values === 0) {
     throw ahead > 0
@@ -385,6 +409,36 @@ export function parseFile(body, now) {
   }
   return stations;
 }
+
+/**
+ * A station after a file: the values of `fresh` over the ones of `kept`, never
+ * back in time; the snow depth and the detector only as src/guard.js
+ * believes them (the last depth believed keeps its own time).
+ */
+export function mergeStation(kept, fresh) {
+  const sensors = new Map(kept?.sensors ?? []);
+  for (const [key, sensor] of fresh.sensors) {
+    // A value never goes back in time (a station replaying an older one).
+    if (!(sensors.get(key)?.time > sensor.time)) {
+      sensors.set(key, sensor);
+    }
+  }
+  const guard = watch(kept?.guard ?? newGuard(), fresh.minutes);
+  sensors.delete(FEATURES.SNOW_DEPTH);
+  if (guard.snow.ref) {
+    sensors.set(FEATURES.SNOW_DEPTH, { ...guard.snow.ref });
+  }
+  if (guard.stuck) {
+    sensors.delete(FEATURES.RAIN);
+  }
+  return { id: fresh.id, sensors, guard };
+}
+
+/** The features of a station whose sensor is not believed now. */
+export const doubtsOf = (station) => [
+  ...(station?.guard?.snow.doubt > 0 ? [FEATURES.SNOW_DEPTH] : []),
+  ...(station?.guard?.stuck ? [FEATURES.RAIN] : []),
+];
 
 /** The newest measurement of a station (ms), or NaN. */
 export function newestTime(station) {
@@ -434,9 +488,12 @@ export function deviceOf(gladys, id, keys) {
   };
 }
 
-/** The feature keys a station has values for (measured-at with any of them). */
+/**
+ * The feature keys a station has a sensor for, doubtful or not (measured-at
+ * with any of them).
+ */
 export function keysOf(station) {
-  const keys = new Set(station.sensors.keys());
+  const keys = new Set([...station.sensors.keys(), ...doubtsOf(station)]);
   if (keys.size > 0) {
     keys.add(FEATURES.MEASURED_AT);
   }

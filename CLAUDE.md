@@ -29,6 +29,7 @@ index.js            SDK wiring only
 src/app.js          pacing, /data, publication, outages, status, buttons (ShmuApp)
 src/http.js         day folder, listing, newest file; bounded; SourceError
 src/model.js        fields -> measures (MEASURES table), dates, devices, states
+src/guard.js        doubtful snow depth and precipitation detector (pure)
 src/store.js        /data: FileStore (async, never trusted), loadState/saveState
 src/config.js       configuration, station list, search, distances
 src/stations.json   number, name, latitude, longitude (generated)
@@ -47,6 +48,8 @@ test/kit/           copy of gladys-testkit pieces (fake HTTP server, clocks)
   folders follow Slovak time. Never pick a file by its name (TODO.md).
 - An unknown, stale or unreadable value stays unknown: never 0. Live states only
   for a new measurement of a feature Gladys already has a value of.
+- **A doubtful sensor is unknown** (`src/guard.js`): any change there keeps the
+  tests of real snow (falling, drifting, melting) green, and the docs exact.
 - **Attribution** wherever the data is shown; no logo.
 - The position of the houses is never sent, logged nor stored.
 - External ids and feature keys are forever (`station:<number>`).

@@ -67,7 +67,7 @@
   },
   {
     "name": "a value goes back in time",
-    "file": "src/app.js",
+    "file": "src/model.js",
     "from": "if (!(sensors.get(key)?.time > sensor.time)) {",
     "to": "if (true) {"
   },
@@ -145,8 +145,8 @@
   },
   {
     "name": "features forgotten when a sensor falls silent",
-    "file": "src/app.js",
-    "from": "new Map(this.state.readings.get(id)?.sensors ?? [])",
+    "file": "src/model.js",
+    "from": "new Map(kept?.sensors ?? [])",
     "to": "new Map()"
   },
   {
@@ -310,5 +310,359 @@
     "file": "src/app.js",
     "from": "created.has(ids.feature(key))",
     "to": "false"
+  },
+  {
+    "name": "an unreadable file counts as read",
+    "file": "src/app.js",
+    "from": "        this.lastFile = parseFile(body, this.now());\n        this.lastKey = key;",
+    "to": "        this.lastKey = key;\n        this.lastFile = parseFile(body, this.now());"
+  },
+  {
+    "name": "a created device gets a live value",
+    "file": "src/app.js",
+    "from": "          device === undefined &&\n",
+    "to": ""
+  },
+  {
+    "name": "a current station said without a value",
+    "file": "src/app.js",
+    "from": "!fresh.includes(id) && ",
+    "to": ""
+  },
+  {
+    "name": "a tick queued twice",
+    "file": "src/app.js",
+    "from": "if (this.queuedTick) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "a late /data brings back an older attempt",
+    "file": "src/app.js",
+    "from": "this.lastAttemptMono === undefined || at > this.lastAttemptMono",
+    "to": "true"
+  },
+  {
+    "name": "a late /data replaces the readings",
+    "file": "src/app.js",
+    "from": "if (!this.state.readings.has(id)) {",
+    "to": "if (true) {"
+  },
+  {
+    "name": "a late /data replaces a newer publication",
+    "file": "src/app.js",
+    "from": "if (!(this.state.published.get(fid) >= at)) {",
+    "to": "if (true) {"
+  },
+  {
+    "name": "a page that is not a listing is a missing day",
+    "file": "src/http.js",
+    "from": "if (err.kind !== 'missing') {",
+    "to": "if (!['missing', 'answer'].includes(err.kind)) {"
+  },
+  {
+    "name": "an exact name does not win",
+    "file": "src/config.js",
+    "from": "exact.length > 0 ? exact : searchStations(name)",
+    "to": "searchStations(name)"
+  },
+  {
+    "name": "any low pressure",
+    "file": "src/model.js",
+    "from": "min: 600,",
+    "to": "min: 0,"
+  },
+  {
+    "name": "any precipitation in a minute",
+    "file": "src/model.js",
+    "from": "      fieldMax: 20,\n",
+    "to": ""
+  },
+  {
+    "name": "any seconds in a minute",
+    "file": "src/model.js",
+    "from": "      fieldMax: 60,\n",
+    "to": "      fieldMax: 90,\n"
+  },
+  {
+    "name": "the records not bounded",
+    "file": "src/model.js",
+    "from": "body.data.slice(0, MAX_RECORDS)",
+    "to": "body.data"
+  },
+  {
+    "name": "dates of another era believed",
+    "file": "src/model.js",
+    "from": "time >= OLDEST_BELIEVED && ",
+    "to": ""
+  },
+  {
+    "name": "the newest time is the first one",
+    "file": "src/model.js",
+    "from": "time <= newest ? newest : time",
+    "to": "Number.isFinite(newest) ? newest : time"
+  },
+  {
+    "name": "the newest time is the last one",
+    "file": "src/model.js",
+    "from": "time <= newest ? newest : time",
+    "to": "time"
+  },
+  {
+    "name": "devices polled by Gladys",
+    "file": "src/model.js",
+    "from": "should_poll: false",
+    "to": "should_poll: true"
+  },
+  {
+    "name": "a second of precipitation not seen",
+    "file": "src/model.js",
+    "from": "values.some((v) => v > 0)",
+    "to": "values.some((v) => v > 5)"
+  },
+  {
+    "name": "a saturated humidity refused",
+    "file": "src/model.js",
+    "from": "      fieldMax: 105,\n",
+    "to": ""
+  },
+  {
+    "name": "any humidity accepted",
+    "file": "src/model.js",
+    "from": "fieldMax: 105",
+    "to": "fieldMax: 200"
+  },
+  {
+    "name": "a humidity over 100 published",
+    "file": "src/model.js",
+    "from": "Math.min(measure.max, minutes.get(time)[measure.field])",
+    "to": "minutes.get(time)[measure.field]"
+  },
+  {
+    "name": "the raw snow depth published",
+    "file": "src/model.js",
+    "from": "  sensors.delete(FEATURES.SNOW_DEPTH);\n",
+    "to": ""
+  },
+  {
+    "name": "a stuck detector published",
+    "file": "src/model.js",
+    "from": "if (guard.stuck) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "the memory of the doubts lost at each read",
+    "file": "src/model.js",
+    "from": "kept?.guard ?? newGuard()",
+    "to": "newGuard()"
+  },
+  {
+    "name": "doubtful features not offered",
+    "file": "src/model.js",
+    "from": "[...station.sensors.keys(), ...doubtsOf(station)]",
+    "to": "station.sensors.keys()"
+  },
+  {
+    "name": "the minutes of a file in any order",
+    "file": "src/model.js",
+    "from": ".sort(([a], [b]) => a - b)",
+    "to": ".sort(([a], [b]) => b - a)"
+  },
+  {
+    "name": "the doubts not kept in /data",
+    "file": "src/store.js",
+    "from": "guard: loadGuard(s.guard, now)",
+    "to": "guard: loadGuard(undefined, now)"
+  },
+  {
+    "name": "the doubts not said by the test button",
+    "file": "src/app.js",
+    "from": "          ...doubtsOf(station).map(doubtText),\n",
+    "to": ""
+  },
+  {
+    "name": "any jump believed",
+    "file": "src/guard.js",
+    "from": "  if (fromRef) {",
+    "to": "  if (true) {"
+  },
+  {
+    "name": "a first depth believed",
+    "file": "src/guard.js",
+    "from": ": possible(0, depth, 0);",
+    "to": ": true;"
+  },
+  {
+    "name": "a doubtful time widens the room",
+    "file": "src/guard.js",
+    "from": "doubt - snow.ref.time",
+    "to": "time - snow.ref.time"
+  },
+  {
+    "name": "no cap on a hole",
+    "file": "src/guard.js",
+    "from": "Math.min(SNOW_GAP_MAX, SNOW_STEP + (SNOW_RATE * elapsed) / HOUR)",
+    "to": "SNOW_STEP + (SNOW_RATE * elapsed) / HOUR"
+  },
+  {
+    "name": "no room for the time not read",
+    "file": "src/guard.js",
+    "from": "SNOW_STEP + (SNOW_RATE * elapsed) / HOUR",
+    "to": "SNOW_STEP"
+  },
+  {
+    "name": "a jump never confirmed",
+    "file": "src/guard.js",
+    "from": "  return confirmed ? believed",
+    "to": "  return false ? believed"
+  },
+  {
+    "name": "a jump confirmed at once",
+    "file": "src/guard.js",
+    "from": "time - candidate.since >= SNOW_CONFIRM",
+    "to": "true"
+  },
+  {
+    "name": "a frozen depth confirmed",
+    "file": "src/guard.js",
+    "from": "(candidate.moved || depth <= SNOW_STEP)",
+    "to": "true"
+  },
+  {
+    "name": "bare ground must move",
+    "file": "src/guard.js",
+    "from": "(candidate.moved || depth <= SNOW_STEP)",
+    "to": "candidate.moved"
+  },
+  {
+    "name": "a candidate survives a hole",
+    "file": "src/guard.js",
+    "from": "    time - held.time <= GUARD_HOLE &&\n",
+    "to": ""
+  },
+  {
+    "name": "a candidate survives a jump",
+    "file": "src/guard.js",
+    "from": "    possible(held.value, depth, time - held.time);",
+    "to": "    true;"
+  },
+  {
+    "name": "a movement forgotten",
+    "file": "src/guard.js",
+    "from": "same && (held.moved || depth !== held.value)",
+    "to": "same && depth !== held.value"
+  },
+  {
+    "name": "a movement before a jump counts",
+    "file": "src/guard.js",
+    "from": "same && (held.moved ||",
+    "to": "(held?.moved ||"
+  },
+  {
+    "name": "deep snow on warm ground believed",
+    "file": "src/guard.js",
+    "from": "if (warm && depth > SNOW_STEP) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "thin snow on warm ground doubted",
+    "file": "src/guard.js",
+    "from": "if (warm && depth > SNOW_STEP) {",
+    "to": "if (warm) {"
+  },
+  {
+    "name": "the depth of a warm spell still believed after it",
+    "file": "src/guard.js",
+    "from": "return { ref: null, candidate: null, doubt };",
+    "to": "return { ref: snow.ref, candidate: null, doubt };"
+  },
+  {
+    "name": "warm at once",
+    "file": "src/guard.js",
+    "from": " && time - warm.since >= SNOW_WARM_TIME",
+    "to": ""
+  },
+  {
+    "name": "an old warm spell counts",
+    "file": "src/guard.js",
+    "from": "time - warm.time <= GUARD_HOLE && ",
+    "to": ""
+  },
+  {
+    "name": "a cool minute does not end a warm spell",
+    "file": "src/guard.js",
+    "from": "isWarm ? extend(warm, time) : null",
+    "to": "isWarm ? extend(warm, time) : warm"
+  },
+  {
+    "name": "the air at 2 m alone never warm",
+    "file": "src/guard.js",
+    "from": ": air >= SNOW_WARM_AIR;",
+    "to": ": false;"
+  },
+  {
+    "name": "the air at 2 m before the one at 5 cm",
+    "file": "src/guard.js",
+    "from": "ground !== null ? ground >=",
+    "to": "air === null ? ground >="
+  },
+  {
+    "name": "a spell survives a hole",
+    "file": "src/guard.js",
+    "from": "spell && time - spell.time <= GUARD_HOLE",
+    "to": "spell"
+  },
+  {
+    "name": "a detector never stuck",
+    "file": "src/guard.js",
+    "from": "stuck ||= time - full.since >= DETECTOR_STUCK;",
+    "to": ""
+  },
+  {
+    "name": "a detector stuck at once",
+    "file": "src/guard.js",
+    "from": "time - full.since >= DETECTOR_STUCK",
+    "to": "true"
+  },
+  {
+    "name": "a gauge that measures is ignored",
+    "file": "src/guard.js",
+    "from": "} else if (gauge > 0) {",
+    "to": "} else if (false) {"
+  },
+  {
+    "name": "a station without a gauge judged",
+    "file": "src/guard.js",
+    "from": "detector !== null && gauge !== null",
+    "to": "detector !== null"
+  },
+  {
+    "name": "a pause of the detector ignored",
+    "file": "src/guard.js",
+    "from": "      full = null;\n      stuck = false;",
+    "to": "      stuck = false;"
+  },
+  {
+    "name": "a stuck detector never believed again",
+    "file": "src/guard.js",
+    "from": "      full = null;\n      stuck = false;",
+    "to": "      full = null;"
+  },
+  {
+    "name": "the same minutes counted again",
+    "file": "src/guard.js",
+    "from": "if (time <= last) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "the memory of /data trusted",
+    "file": "src/guard.js",
+    "from": "return valid ?",
+    "to": "return raw?.snow ?"
+  },
+  {
+    "name": "a memory dated in the future kept",
+    "file": "src/guard.js",
+    "from": " && v <= now + ABERRANT_FUTURE",
+    "to": ""
   }
 ]

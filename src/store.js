@@ -2,7 +2,8 @@
 // The state that must survive a restart of the container, in one JSON file
 // under /data (the one writable volume): the instant of the last read (a
 // restart loop never reads faster than the interval), the pause after a
-// failure, the last values of the chosen stations and the measurement instant of
+// failure, the last values of the chosen stations, the memory of their
+// doubtful sensors (src/guard.js) and the measurement instant of
 // every value Gladys took (a value is never published twice as new).
 //
 // The file is data from a previous run, not trusted: every id is checked,
@@ -14,6 +15,7 @@ import * as fsPromises from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { isStationId } from './config.js';
 import { MAX_STATIONS, MAX_STORE_BYTES, PAUSE_MAX, STORE_WRITE_WAIT } from './constants.js';
+import { loadGuard } from './guard.js';
 import { MEASURES, inRange } from './model.js';
 
 /**
@@ -154,7 +156,7 @@ const list = (v) => (Array.isArray(v) ? v : []);
 /** More entries than this in a list of the file are not looked at. */
 const MAX_ENTRIES = 1_000;
 
-const station = (s) => {
+const station = (s, now) => {
   if (!isStationId(s?.id)) {
     return null;
   }
@@ -167,7 +169,7 @@ const station = (s) => {
       sensors.set(key, { value, time: at });
     }
   }
-  return { id: s.id, sensors };
+  return { id: s.id, sensors, guard: loadGuard(s.guard, now) };
 };
 
 /** An empty state. */
@@ -201,7 +203,7 @@ export function loadState(raw, now) {
     };
   }
   for (const r of list(raw.readings).slice(0, MAX_STATIONS)) {
-    const value = station(r);
+    const value = station(r, now);
     if (value) {
       state.readings.set(value.id, value);
     }
@@ -228,6 +230,7 @@ export function saveState(state) {
     readings: [...state.readings.values()].map((s) => ({
       id: s.id,
       sensors: [...s.sensors.entries()].map(([key, v]) => [key, v.value, v.time]),
+      guard: s.guard,
     })),
     published: [...state.published.entries()],
   };

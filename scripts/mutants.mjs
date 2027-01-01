@@ -33,7 +33,7 @@ function run(dir) {
     // `timeout` first: the suite dies at its deadline even if this script was
     // killed meanwhile (--test-timeout does not stop a synchronous loop).
     const suite = [process.execPath, '--test', '--test-timeout=30000', ...TESTS];
-    const child = spawn('timeout', ['-k', '5', '100', ...suite], {
+    const child = spawn('timeout', ['-k', '5', '120', ...suite], {
       cwd: dir,
       env,
       stdio: ['ignore', 'pipe', 'pipe'],

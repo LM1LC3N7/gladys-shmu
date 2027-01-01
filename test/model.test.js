@@ -13,7 +13,19 @@ import {
   normalizeConfig,
   searchStations,
 } from '../src/config.js';
-import { MEASURES, isFresh, parseFile, parseTime, slovakTime, valuesOf } from '../src/model.js';
+import {
+  MEASURES,
+  deviceOf,
+  doubtsOf,
+  isFresh,
+  keysOf,
+  mergeStation,
+  newestTime,
+  parseFile,
+  parseTime,
+  slovakTime,
+  valuesOf,
+} from '../src/model.js';
 import { valueText } from '../src/i18n.js';
 import { MIN, ORDINARY, T0, dataFile, minutes, record } from './helpers/fixtures.js';
 
@@ -223,6 +235,7 @@ test('the stations: bundled list, numbers, names with or without accents', () =>
   assert.deepEqual(ids('11816, 11934;Chopok\n11816').ids, ['11816', '11934', '11916']);
   assert.deepEqual(ids('11816 11934').ids, ['11816', '11934']);
   assert.deepEqual(ids('HOLIC, Lomnický štít').ids, ['11800', '11930']);
+  assert.deepEqual(ids('Poprad').ids, ['11934'], 'an exact name wins over "Plaveč nad Popradom"');
   assert.deepEqual(ids('Bratislava').unresolved, ['Bratislava'], 'several stations');
   assert.deepEqual(ids('12345, 118160, Paris, ???').unresolved, [
     '12345',
@@ -269,4 +282,89 @@ test('the search and the nearest stations', () => {
   const [first, second] = nearestStations({ latitude: 48.17, longitude: 17.11 }, 2);
   assert.equal(first.station.id, '11813');
   assert.ok(first.km < second.km);
+});
+
+test('a saturated humidity: 100 to 105 % reads 100, over it unknown', () => {
+  for (const [raw, value] of [
+    [99.9, 99.9],
+    [100, 100],
+    [101, 100],
+    [105, 100],
+    [105.1, undefined],
+  ]) {
+    assert.equal(one({ t: 1, vlh_rel: raw }).get('humidity')?.value, value, String(raw));
+  }
+});
+
+test('the bounds: pressure from 600 hPa, 20 mm in a minute, one second of precipitation', () => {
+  assert.equal(one({ t: 1, tlak: 600 }).get('pressure').value, 600);
+  assert.equal(one({ t: 1, tlak: 599.9 }).get('pressure'), undefined);
+  assert.equal(one({ t: 1, zra_uhrn: 20 }).get('rain-rate').value, 1200);
+  assert.equal(one({ t: 1, zra_uhrn: 20.1 }).get('rain-rate'), undefined);
+  assert.equal(one({ t: 1, zra_trv: 1 }).get('rain').value, 1);
+  assert.equal(one({ t: 1, zra_trv: 61 }).get('rain'), undefined);
+});
+
+test('a date of another era is not a measurement; only the first 20 000 records are read', () => {
+  const old = Date.parse('1999-12-31T23:59:00Z');
+  assert.throws(
+    () => parseFile(dataFile(minutes(11816, old)), T0),
+    (err) => err.kind === 'answer',
+  );
+  const first = minutes(11816, END);
+  const filler = new Array(20_000 - first.length).fill(null);
+  const file = dataFile([...first, ...filler, ...minutes(11934, END)]);
+  assert.deepEqual([...parseFile(file, T0).keys()], ['11816']);
+});
+
+test('the newest time of a station, whatever the order of its sensors', () => {
+  const station = (...times) => ({
+    sensors: new Map(times.map((time, i) => [`k${i}`, { value: 1, time }])),
+  });
+  assert.equal(newestTime(station(T0, T0 + 5, T0 + 2)), T0 + 5);
+  assert.equal(newestTime(station(T0 + 5, T0)), T0 + 5);
+  assert.ok(Number.isNaN(newestTime(station())));
+  assert.ok(Number.isNaN(newestTime(undefined)));
+});
+
+test('a device is never polled by Gladys', () => {
+  const ids = { device: 'd', feature: (key) => `d:${key}` };
+  const device = deviceOf({ externalIds: () => ids }, '11816', new Set(['temperature']));
+  assert.equal(device.should_poll, false);
+});
+
+test('doubtful snow and a stuck detector: no value, the features still offered', () => {
+  let station;
+  const read = (end, values) => {
+    const file = dataFile(minutes(11816, end, { ...ORDINARY, ...values }));
+    station = mergeStation(station, parseFile(file, end).get('11816'));
+  };
+  read(END, { sneh_pokr: 121.8, zra_trv: 60 });
+  assert.equal(station.sensors.get('snow-depth'), undefined);
+  assert.equal(station.sensors.get('rain').value, 1);
+  assert.deepEqual(doubtsOf(station), ['snow-depth']);
+  assert.ok(keysOf(station).has('snow-depth'));
+  for (let h = 1; h <= 25; h += 1) {
+    read(END + h * 60 * MIN, { sneh_pokr: 1.2, zra_trv: 60 });
+  }
+  assert.equal(station.sensors.get('snow-depth').value, 1.2);
+  assert.equal(station.sensors.get('rain'), undefined);
+  assert.deepEqual(doubtsOf(station), ['rain']);
+  assert.ok(keysOf(station).has('rain'));
+  // A jump in the newest minute: the minute before it, with its own time.
+  const jump = minutes(11816, END, (i) => ({ sneh_pokr: i === 0 ? 121.8 : 0.8 }));
+  station = mergeStation(undefined, parseFile(dataFile(jump), T0).get('11816'));
+  assert.deepEqual(station.sensors.get('snow-depth'), { value: 0.8, time: END - MIN });
+  assert.deepEqual(doubtsOf(station), ['snow-depth']);
+  // The air temperature is read too (a station without the one at 5 cm).
+  station = undefined;
+  for (let h = 0; h <= 25; h += 1) {
+    read(END + h * 60 * MIN, { t: 15, sneh_pokr: h < 24 ? 3 : 7 });
+  }
+  assert.deepEqual(doubtsOf(station), ['snow-depth']);
+  station = undefined;
+  for (let h = 0; h <= 25; h += 1) {
+    read(END + h * 60 * MIN, { t: 15, tprz: 1, sneh_pokr: h < 24 ? 3 : 7 });
+  }
+  assert.deepEqual(doubtsOf(station), [], 'the air at 5 cm first');
 });

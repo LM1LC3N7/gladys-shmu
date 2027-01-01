@@ -106,6 +106,10 @@ test('no file for today nor yesterday: an error, after two listings', async () =
     'server',
   );
   assert.equal(asked.length, 1);
+  asked.length = 0;
+  const maintenance = () => html('<html>maintenance</html>');
+  await fails(fetchNewest({ ...scripted(maintenance, asked), wallNow: () => T0 }), 'answer');
+  assert.equal(asked.length, 1, 'nor is a page that is not a listing');
 });
 
 test('the night summer time ends: the newest file by its date, not by its name', () => {

@@ -44,13 +44,15 @@ import {
   TICK,
 } from './constants.js';
 import { SourceError, fetchNewest } from './http.js';
-import { ATTRIBUTION, T, reason, valueText } from './i18n.js';
+import { ATTRIBUTION, T, doubtText, reason, valueText } from './i18n.js';
 import {
   FEATURE_DEFS,
   deviceOf,
+  doubtsOf,
   idsOf,
   keysOf,
   labelOf,
+  mergeStation,
   newestTime,
   parseFile,
   valuesOf,
@@ -456,14 +458,7 @@ export class ShmuApp {
       if (!fresh) {
         continue;
       }
-      const sensors = new Map(this.state.readings.get(id)?.sensors ?? []);
-      for (const [key, sensor] of fresh.sensors) {
-        // A value never goes back in time (a station replaying an older one).
-        if (!(sensors.get(key)?.time > sensor.time)) {
-          sensors.set(key, sensor);
-        }
-      }
-      this.state.readings.set(id, { id, sensors });
+      this.state.readings.set(id, mergeStation(this.state.readings.get(id), fresh));
     }
   }
 
@@ -707,9 +702,12 @@ export class ShmuApp {
     if (values.length > 0) {
       return T.stationLine(
         labelOf(id),
-        values
-          .filter(([key]) => key !== FEATURES.MEASURED_AT)
-          .map(([key, { state }]) => valueText(key, state)),
+        [
+          ...values
+            .filter(([key]) => key !== FEATURES.MEASURED_AT)
+            .map(([key, { state }]) => valueText(key, state)),
+          ...doubtsOf(station).map(doubtText),
+        ],
         values.at(-1)[1].text,
       );
     }

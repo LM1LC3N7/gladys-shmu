@@ -16,3 +16,5 @@ the notes of the version's GitHub Release.
   (temperature, humidity, pressure, wind, precipitation, snow depth,
   visibility, soil), from the open data of SHMU; search of the stations by name
   or around the houses of Gladys.
+- A doubtful snow depth (a jump, deep snow on warm ground) or a stuck
+  precipitation detector is unknown, not published.

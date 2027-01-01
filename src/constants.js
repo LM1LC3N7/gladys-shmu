@@ -33,7 +33,9 @@ export const MAX_RECORDS = 20_000;
 
 /**
  * At most this many stations: a station has up to 18 features, and Gladys
- * takes 300 states a minute from an integration (8 x 18 x 2 publications).
+ * takes 300 states a minute from an integration. 8 x 18 x 2 publications fit;
+ * a third one in the same minute (the configuration saved again and again)
+ * may be refused: what is refused is not marked as given (TODO.md).
  */
 export const MAX_STATIONS = 8;
 /** States per request to Gladys (the SDK refuses more than 100). */
@@ -83,6 +85,40 @@ export const OLDEST_BELIEVED = Date.parse('2000-01-01T00:00:00Z');
 export const WINDOW_MINUTES = 5;
 /** ... and only when at least this many minutes of it were received. */
 export const WINDOW_MIN_MINUTES = 3;
+
+// --- Doubtful sensors (src/guard.js) ---
+/**
+ * Snow, in cm: what the depth may move by between two measurements (noise,
+ * drifting snow); also the depth too thin to be doubted.
+ */
+export const SNOW_STEP = 5;
+/** ... plus this per hour without a measurement: an extreme snowfall (heavy: 3 to 5 cm/h). */
+export const SNOW_RATE = 10;
+/** ... never more than this in all: a night of heavy snow while nothing was read. */
+export const SNOW_GAP_MAX = 30;
+/**
+ * A depth after a jump is believed once it held this long. Faulty sensors hold
+ * a false depth for hours (8 h seen on 2027-01-01) before they fall back.
+ */
+export const SNOW_CONFIRM = 12 * 60 * 60_000;
+/**
+ * Melting snow keeps the air just above it cool: at 5 cm it is about half as
+ * warm as at 2 m, and falls towards 0 at night. 5 °C at 5 cm (10 °C at 2 m)
+ * day AND night, hence 24 hours, is not seen over a snow cover; the sunny hours
+ * of a spring day over snow are, and pass.
+ */
+export const SNOW_WARM_GROUND = 5;
+export const SNOW_WARM_AIR = 10;
+export const SNOW_WARM_TIME = 24 * 60 * 60_000;
+/** Seconds of precipitation in a full minute. */
+export const DETECTOR_FULL = 60;
+/**
+ * Drizzle or light snow may leave the gauge (0.01 mm) at 0 for hours, hardly for
+ * a whole day without one pause of the detector.
+ */
+export const DETECTOR_STUCK = 24 * 60 * 60_000;
+/** A spell not watched for this long starts again (reads are 20 minutes apart at most). */
+export const GUARD_HOLE = 2 * 60 * 60_000;
 
 /** The test and search buttons answer within this. */
 export const TEST_DEADLINE = 50_000;

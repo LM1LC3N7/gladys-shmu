@@ -54,8 +54,18 @@ Read on 2027-01-01 in `aws1min-metadata.txt` and `aws1min_metadata.json`:
   compressed, then the file), the second one skipped when the file is unchanged.
 - Interval 10 minutes by default, 5 to 20. Each house starts at its own second:
   no read is tied to the hour.
-- 8 stations at most: 18 features each, two publications in a minute stay under
-  the 300 states per minute of Gladys.
+- 8 stations at most: 18 features each, two full publications in a minute stay
+  under the 300 states per minute of Gladys (288). A third one (the configuration
+  saved several times in a row, 8 stations with every sensor) goes over: Gladys
+  refuses what is too much, and a refused state is not marked as given.
+- **Doubtful sensors** (`src/guard.js`, thresholds explained in
+  `src/constants.js`), after the files of 2026-12-31 and 2027-01-01: snow jumps
+  confirmed by 12 hours of values that move, over 5 cm refused after 24 hours at
+  5 °C at 5 cm (10 °C at 2 m); detector stuck after 24 hours at 60 s with a dry
+  gauge. Real deep snow is unknown for the first 12 hours: accepted cost. Still
+  passes: a false depth that moves a little for 12 hours without a jump (11935
+  Tatranská Lomnica, about 128 cm, looks doubtful and passes).
+- Humidity from 100 to 105 % reads 100 (101 and 102 seen at 11969), over it unknown.
 - Station list bundled (102 stations, all 95 of the files of 2027-01-01): the
   files hold numbers only. A new number works without a name until the list is
   regenerated.
@@ -71,8 +81,14 @@ Read on 2027-01-01 in `aws1min-metadata.txt` and `aws1min_metadata.json`:
   `angle-sensor` (as our other published wind sensors).
 - Pressure at the station, not reduced to sea level (716 to 994 hPa the same
   hour): said in its name.
+- Guards whose removal no test can see (the others are in `scripts/mutants.json`):
+  - `fail()`: `growing` capped to 6 hours, then `length` capped again: same result;
+  - `OUTAGE_AFTER` (25 min): the 3rd failure never comes before 10 + 20 minutes,
+    the pauses of the first two; kept in case the pauses change;
+  - the text of a `getHouses` failure: cut to 200 characters, goes to the log only.
 - Warnings: out of scope (MeteoAlarm).
 - No logo: SHMU publishes no rule allowing its use. Generic cover.
-- Only `ws` moved in the lock of the template (8.23.4, security).
+- Moved in the lock of the template, for security: `ws`, and the development
+  packages `npm audit` named (eslint and what it uses).
 - `keywords`: none. `countries`: `["SK"]` (Gladys >= 5.3.0). Category
   `environment`. `location: true` for the nearest stations.
